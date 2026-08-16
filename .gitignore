@@ -19,6 +19,7 @@ web/.env.local
 node_modules/
 web/node_modules/
 web/.next/
+web/.cache/
 web/dist/
 web/build/
 web/coverage/

@@ -6,6 +6,9 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.ts"],
     fileParallelism: false,
+    env: {
+      CTW_STUB_INFERENCE: "1",
+    },
   },
   resolve: {
     alias: {

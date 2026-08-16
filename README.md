@@ -19,29 +19,22 @@ Copia `web/.env.example`. Nunca subas claves. Demo:
 
 ## Arranque local
 
+El reconocimiento usa **CLIP** (`Xenova/clip-vit-base-patch32`): mira los
+píxeles y clasifica contra el catálogo (lentejas, jabón, … → kit de
+alimentación o aseo). La primera foto descarga el modelo (~100 MB).
+
 ```bash
-# 1. Cadena
-cd contracts && anvil
-
-# 2. Contrato (otra terminal)
-cd contracts
-forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --private-key \
-  0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
-
-# 3. Inferencia
-cd inference
-python3 -m venv .venv && .venv/bin/pip install fastapi uvicorn python-multipart pillow
-.venv/bin/uvicorn app:app --app-dir src --port 8091
-
-# 4. Producto (usa clasificador stub si CTW_STUB_INFERENCE no es 0)
 cd web
 npm install
 npm run dev
 ```
 
-Abrir http://localhost:3000
+Abrir http://localhost:3000 y sube una foto real del producto (no basta
+con el nombre del archivo).
 
-Para hablar con el servicio Python: `CTW_STUB_INFERENCE=0`.
+Tests (ahí sí se usa un stub, para no bajar CLIP): `cd web && npm test`.
+
+Para forzar el stub en local: `CTW_STUB_INFERENCE=1`.
 
 ## Tests
 

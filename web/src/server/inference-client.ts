@@ -1,15 +1,6 @@
-import { env } from "@/server/env";
-import type { InferenceOutcome, Kit } from "@/domain/types";
+import { classifyWithClip, type ClassifyResult } from "@/server/vision";
 
-export type ClassifyResult = {
-  modelId: string;
-  modelVersion: string;
-  threshold: number;
-  proposedType: string | null;
-  proposedKit: Kit;
-  confidence: number;
-  outcome: InferenceOutcome;
-};
+export type { ClassifyResult };
 
 function stubFromFilename(filename?: string): ClassifyResult {
   const name = (filename ?? "").toLowerCase();
@@ -34,21 +25,8 @@ function stubFromFilename(filename?: string): ClassifyResult {
 }
 
 export async function classifyPhoto(bytes: Buffer, filename?: string): Promise<ClassifyResult> {
-  if (process.env.CTW_STUB_INFERENCE !== "0") {
+  if (process.env.CTW_STUB_INFERENCE === "1") {
     return stubFromFilename(filename);
   }
-  const form = new FormData();
-  const blob = new Blob([new Uint8Array(bytes)]);
-  form.append("photo", blob, filename ?? "photo.jpg");
-  const res = await fetch(`${env.inferenceUrl}/classify`, {
-    method: "POST",
-    body: form,
-  });
-  if (res.status === 400) {
-    const err = new Error("imagen_no_conforme") as Error & { status: number };
-    err.status = 400;
-    throw err;
-  }
-  if (!res.ok) throw new Error(`inference_error_${res.status}`);
-  return (await res.json()) as ClassifyResult;
+  return classifyWithClip(bytes);
 }
