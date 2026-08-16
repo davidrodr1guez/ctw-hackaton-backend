@@ -1,13 +1,15 @@
 import React from "react";
 
 export interface ReadoutCardProps {
-  /** What the model read from the photo, e.g. "Kit de aseo". */
+  /** Pill on the left, e.g. "IA · anomalía". */
+  eyebrow?: string;
+  /** What the model read, or the alert title. */
   label: string;
-  /** Confidence, 0–100, printed as a figure. */
+  /** Confidence, 0–100. */
   confidence: number;
   /** What it counted, e.g. ["12 jabones", "6 toallas"]. */
   items?: string[];
-  /** The rule the person accepts by confirming. */
+  /** Supporting sentence under the title. */
   note?: string;
   confirmLabel?: string;
   correctLabel?: string;
@@ -16,10 +18,11 @@ export interface ReadoutCardProps {
 }
 
 /**
- * The model's reading of an evidence photo, on the ink surface — and the two
- * ways out of it. The reading is never committed without a person choosing.
+ * Yellow IA card: the model's reading, or an anomaly. Colour is the warning;
+ * a person still has to confirm before anything is a fact.
  */
 export function ReadoutCard({
+  eyebrow = "IA · lectura",
   label,
   confidence,
   items = [],
@@ -29,13 +32,15 @@ export function ReadoutCard({
   onConfirm,
   onCorrect,
 }: ReadoutCardProps) {
+  const hasActions = Boolean(onConfirm || onCorrect);
+
   return (
     <div className="k-readout">
-      <div className="k-readout__eyebrow">Lectura automática</div>
       <div className="k-readout__head">
-        <span className="k-readout__label">{label}</span>
-        <span className="k-readout__confidence">{confidence}%</span>
+        <span className="k-readout__pill">{eyebrow}</span>
+        <span className="k-readout__confidence">{confidence}% de confianza</span>
       </div>
+      <span className="k-readout__label">{label}</span>
       {items.length > 0 && (
         <ul className="k-readout__items">
           {items.map((i) => (
@@ -46,14 +51,20 @@ export function ReadoutCard({
         </ul>
       )}
       {note && <p className="k-readout__note">{note}</p>}
-      <div className="k-readout__actions">
-        <button type="button" className="k-readout__confirm" onClick={onConfirm}>
-          {confirmLabel}
-        </button>
-        <button type="button" className="k-readout__correct" onClick={onCorrect}>
-          {correctLabel}
-        </button>
-      </div>
+      {hasActions && (
+        <div className="k-readout__actions">
+          {onConfirm && (
+            <button type="button" className="k-readout__confirm" onClick={onConfirm}>
+              {confirmLabel}
+            </button>
+          )}
+          {onCorrect && (
+            <button type="button" className="k-readout__correct" onClick={onCorrect}>
+              {correctLabel}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

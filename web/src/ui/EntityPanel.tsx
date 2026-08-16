@@ -36,9 +36,10 @@ export function EntityPanel({
   return (
     <>
       <MemberCard
+        tone="mustard"
         tier={String(totals.registered)}
         caption="Unidades registradas"
-        watermark="Trazo"
+        watermark="trazo"
         stats={[
           { label: "Techo", value: String(totals.ceiling) },
           { label: "Faltan", value: String(Math.max(0, totals.ceiling - totals.registered)) },

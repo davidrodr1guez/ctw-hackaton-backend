@@ -21,7 +21,9 @@ export function stamp(iso?: string): string {
 
 export function shortHash(hash?: string | null): string {
   if (!hash) return "";
-  return hash.length <= 12 ? hash : `${hash.slice(0, 4)}…${hash.slice(-3)}`;
+  if (hash.length <= 12) return hash;
+  if (hash.startsWith("0x")) return `${hash.slice(0, 6)}...${hash.slice(-4)}`;
+  return `${hash.slice(0, 4)}...${hash.slice(-4)}`;
 }
 
 export function plural(n: number, singular: string, pluralForm = `${singular}s`): string {

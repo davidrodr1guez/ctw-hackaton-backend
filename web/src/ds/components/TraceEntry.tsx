@@ -3,15 +3,15 @@ import React from "react";
 export type TraceEntryState = "done" | "current" | "pending";
 
 export interface TraceEntryProps {
-  /** Tracked step number in the rail, e.g. "02". */
+  /** Tracked step number, kept for assistive tech. */
   step: string;
-  /** What happened, e.g. "Recibida en el centro de acopio". */
+  /** What happened, e.g. "Donación registrada". */
   title: string;
-  /** Where, e.g. "Éxito Poblado · Medellín". */
+  /** Where, e.g. "Bogotá · Chapinero". */
   place?: string;
-  /** When, e.g. "11 mar · 10:24". */
+  /** When, e.g. "12 mar · 09:14". */
   timestamp?: string;
-  /** Who registered it, e.g. "Registró: Laura M.". */
+  /** Who registered it. */
   actor?: string;
   state?: TraceEntryState;
   /** Photo evidence. Show the slot with no `src` to make a missing proof visible. */
@@ -23,8 +23,8 @@ export interface TraceEntryProps {
 }
 
 /**
- * One link in the chain. A done step carries a solid inked number, the current
- * one is boxed, and a pending step sits faint — state is weight, not colour.
+ * One link in the chain. Done is teal, current is a glowing orange, pending
+ * sits grey — colour is the state.
  */
 export function TraceEntry({
   step,
@@ -37,16 +37,20 @@ export function TraceEntry({
   showEvidence,
   seal,
 }: TraceEntryProps) {
+  const meta = [timestamp, place].filter(Boolean).join(" · ");
+
   return (
     <div className={`k-trace-entry k-trace-entry--${state}`}>
       <span className="k-trace-entry__rail" aria-hidden="true">
-        <span className="k-trace-entry__step">{step}</span>
+        <span className="k-trace-entry__dot" />
         <span className="k-trace-entry__line" />
       </span>
       <div className="k-trace-entry__body">
-        <span className="k-trace-entry__title">{title}</span>
-        {place && <span className="k-trace-entry__meta">{place}</span>}
-        {timestamp && <span className="k-trace-entry__meta">{timestamp}</span>}
+        <span className="k-trace-entry__title">
+          <span className="k-trace-entry__sr">{`Paso ${step}. `}</span>
+          {title}
+        </span>
+        {meta && <span className="k-trace-entry__meta">{meta}</span>}
         {actor && <span className="k-trace-entry__meta">{actor}</span>}
         {showEvidence &&
           (evidenceSrc ? (
@@ -56,7 +60,7 @@ export function TraceEntry({
               Sin foto
             </span>
           ))}
-        {seal && <span className="k-trace-entry__seal">Sello {seal}</span>}
+        {seal && <span className="k-trace-entry__seal">{seal}</span>}
       </div>
     </div>
   );

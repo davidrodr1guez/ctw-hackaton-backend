@@ -1,22 +1,27 @@
 import React from "react";
 
 export interface WordmarkProps {
-  /** The brand name, set in the tracked display face. Rendered uppercase. */
+  /** Brand name. Rendered as given — the lockup is lowercase "trazo". */
   name: string;
-  /** Second line under the name, e.g. a category word. Rendered uppercase. */
+  /** Role pill next to the name, e.g. "GESTOR". */
+  badge?: string;
+  /** Quiet line under the lockup, only on screens without a role. */
   descriptor?: string;
-  /** Micro legal line under the lockup, e.g. "COPYRIGHT © ACME BRAND". */
+  /** Micro legal line under the lockup. */
   legal?: string;
 }
 
 /**
- * The brand lockup that opens a home screen: oversized tracked name, a small
- * descriptor beneath it, and an optional micro legal line.
+ * Brand lockup: bold lowercase name and an optional yellow role pill,
+ * matching the header of every Trazo screen.
  */
-export function Wordmark({ name, descriptor, legal }: WordmarkProps) {
+export function Wordmark({ name, badge, descriptor, legal }: WordmarkProps) {
   return (
     <div className="k-wordmark">
-      <h1 className="k-wordmark__name">{name}</h1>
+      <div className="k-wordmark__row">
+        <h1 className="k-wordmark__name">{name}</h1>
+        {badge && <span className="k-wordmark__badge">{badge}</span>}
+      </div>
       {descriptor && <div className="k-wordmark__descriptor">{descriptor}</div>}
       {legal && <div className="k-wordmark__legal">{legal}</div>}
     </div>

@@ -64,9 +64,10 @@ export function VolunteerHome() {
   return (
     <>
       <MemberCard
+        tone="orange"
         tier={String(readyUnits)}
         caption="Listas para salir"
-        watermark="Trazo"
+        watermark="trazo"
         stats={[{ label: "Lotes", value: String(lotes.length) }]}
       />
 

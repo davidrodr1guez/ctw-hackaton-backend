@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ActionButton, Block, MemberCard, PageHead, TickerStrip, TraceEntry, TraceList } from "@/ds";
+import { ActionButton, Block, ProofCard, ReadoutCard, TickerStrip, TraceEntry, TraceList } from "@/ds";
 import { api, errorMessage, type ProductType, type UnitDetail } from "@/ui/api";
 import { formatFix, KIT_LABEL, shortHash, stamp } from "@/ui/format";
 import { Loading, Notice, Phone } from "@/ui/shell";
@@ -32,7 +32,6 @@ export default function UnidadPage() {
   if (!detail) {
     return (
       <Phone role="donor">
-        <PageHead title="Trazabilidad" />
         {error ? <Notice>{error}</Notice> : <Loading />}
       </Phone>
     );
@@ -41,124 +40,128 @@ export default function UnidadPage() {
   const { fact, evidence, inference, anchor, lote } = detail;
   const label = catalog.find((c) => c.code === fact.productType)?.label ?? fact.productType;
   const when = stamp(fact.registeredAt);
+  const geoLine = evidence.geo
+    ? `${evidence.geo.lat.toFixed(4)}, ${evidence.geo.lon.toFixed(4)}`
+    : undefined;
+
+  const classified = Boolean(inference);
+  const onRoute = Boolean(lote?.sealedAt);
+  const arrived = Boolean(lote?.arrivedAt);
+  const delivered = Boolean(lote?.deliveredAt);
+
+  const routeTitle = lote?.destination
+    ? arrived
+      ? `Llegó a ${lote.destination}`
+      : `En ruta a ${lote.destination}`
+    : onRoute
+      ? "En ruta"
+      : "Esperando salir del acopio";
+
+  const proofTitle = delivered
+    ? `Entrega en ${lote?.deliveryPoint ?? lote?.destination ?? "destino"}`
+    : arrived
+      ? `Llegada a ${lote?.destination ?? "destino"}`
+      : onRoute
+        ? `Carga hacia ${lote?.destination ?? "destino"}`
+        : "Foto de la unidad";
+
+  const proofSrc =
+    lote?.deliveryPhotoUrl ?? lote?.arrivalPhotoUrl ?? lote?.departurePhotoUrl ?? evidence.previewUrl;
+
+  const proofMeta = [
+    geoLine,
+    lote?.deliveredAt ? stamp(lote.deliveredAt) : lote?.arrivedAt ? stamp(lote.arrivedAt) : when,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const proofSeal = shortHash(
+    lote?.deliverySeal ?? lote?.arrivalSeal ?? lote?.departureSeal ?? evidence.seal ?? evidence.sha256,
+  );
+
+  const missing = (lote?.missingUnits ?? 0) > 0;
+  const anomaly =
+    missing || inference?.outcome === "low_confidence" || inference?.outcome === "invalid";
 
   return (
     <Phone role="donor">
-      <PageHead title="Dónde va la donación" reference={shortHash(fact.unitId)} />
-
-      <MemberCard
-        tier={label}
-        caption="Unidad registrada"
-        watermark="Trazo"
-        stats={[
-          { label: "Kit", value: KIT_LABEL[fact.kit] ?? fact.kit },
-          { label: "Cadena", value: anchor.verified ? "Anclada" : "Pendiente" },
-        ]}
-      />
-
-      <Block footnote="La foto no se publica: on-chain solo va su sello, la huella de la foto atada al lugar donde se tomó.">
+      <Block title="Recorrido de tu donación" tone="dark">
         <TraceList>
           <TraceEntry
             step="01"
             state="done"
-            title="Necesidad publicada"
-            place={`Solicitud ${shortHash(fact.requestId)}`}
-            seal={shortHash(fact.requestId)}
+            title="Donación registrada"
+            place={evidence.geo ? formatFix(evidence.geo) : "Centro de acopio"}
+            timestamp={when}
+            seal={shortHash(fact.donationId)}
           />
           <TraceEntry
             step="02"
-            state="done"
-            title="Llegada al centro"
-            place={`Registro ${shortHash(fact.donationId)}`}
-            actor="Sin reserva de cupo"
+            state={classified ? "done" : "current"}
+            title={
+              classified
+                ? `Clasificada por IA — ${label}`
+                : "Esperando confirmación"
+            }
+            timestamp={when}
+            seal={shortHash(inference?.id)}
           />
           <TraceEntry
             step="03"
-            state="done"
-            title="Unidad fotografiada"
-            place={
-              evidence.geo
-                ? formatFix(evidence.geo)
-                : "Evidencia cifrada en el servidor · sin ubicación"
-            }
-            timestamp={when}
-            actor={evidence.geo ? "Ubicación sellada junto con la foto" : undefined}
-            showEvidence
-            evidenceSrc={evidence.previewUrl}
-            seal={shortHash(evidence.seal ?? evidence.sha256)}
+            state={onRoute ? (arrived ? "done" : "current") : classified ? "current" : "pending"}
+            title={routeTitle}
+            place={lote?.vehiclePlate ?? undefined}
+            timestamp={lote?.sealedAt ? stamp(lote.sealedAt) : undefined}
+            seal={shortHash(lote?.departureSeal)}
           />
           <TraceEntry
             step="04"
-            state="done"
-            title="Confirmada por una persona"
-            place={
-              inference
-                ? `El modelo leyó ${inference.proposedType ?? "—"} · ${Math.round(inference.confidence * 100)}%`
-                : "Sin lectura registrada"
-            }
-            actor={inference ? `Modelo ${inference.modelVersion} · sugerencia, no hecho` : undefined}
+            state={delivered ? "done" : arrived ? "current" : "pending"}
+            title="Entrega confirmada"
+            place={lote?.deliveryPoint ?? undefined}
+            timestamp={lote?.deliveredAt ? stamp(lote.deliveredAt) : undefined}
+            seal={shortHash(lote?.deliverySeal)}
           />
-          <TraceEntry
-            step="05"
-            state={anchor.verified ? "done" : "current"}
-            title={anchor.verified ? "Anclada en la cadena" : "Anclaje pendiente"}
-            place={anchor.txHash ?? "sin transacción"}
-            timestamp={when}
-            seal={shortHash(anchor.txHash)}
-          />
-          <TraceEntry
-            step="06"
-            state={lote?.sealedAt ? "done" : "current"}
-            title={lote?.sealedAt ? "Cargada al transporte" : "Esperando salir del acopio"}
-            place={
-              lote?.sealedAt
-                ? `${lote.vehiclePlate ?? "—"} · destino ${lote.destination ?? "—"}`
-                : "Sale cuando el acopio arme el lote"
-            }
-            timestamp={lote?.sealedAt ? stamp(lote.sealedAt) : undefined}
-            actor={lote ? `Lote ${lote.code}` : undefined}
-            showEvidence={Boolean(lote?.sealedAt)}
-            evidenceSrc={lote?.departurePhotoUrl ?? undefined}
-            seal={shortHash(lote?.departureSeal)}
-          />
-          {lote?.sealedAt && (
-            <TraceEntry
-              step="07"
-              state={lote.arrivedAt ? "done" : "current"}
-              title={lote.arrivedAt ? "Llegada al destino" : "En ruta al destino"}
-              place={lote.destination ?? "—"}
-              timestamp={lote.arrivedAt ? stamp(lote.arrivedAt) : "Falta el registro de llegada"}
-              actor={
-                lote.arrivedAt
-                  ? lote.missingUnits > 0
-                    ? `Faltó ${lote.missingUnits} frente a la salida · ${lote.arrivalNote ?? ""}`
-                    : "Llegó completo frente a la salida"
-                  : undefined
-              }
-              showEvidence
-              evidenceSrc={lote.arrivalPhotoUrl ?? undefined}
-              seal={shortHash(lote.arrivalSeal)}
-            />
-          )}
-          {lote?.arrivedAt && (
-            <TraceEntry
-              step="08"
-              state={lote.deliveredAt ? "done" : "current"}
-              title={lote.deliveredAt ? "Entregada" : "Pendiente de entrega"}
-              place={lote.deliveryPoint ?? "Por asignar"}
-              timestamp={lote.deliveredAt ? stamp(lote.deliveredAt) : undefined}
-              actor={
-                lote.deliveredAt
-                  ? `${lote.families ?? 0} familias · ${lote.confirmation ?? ""}`
-                  : undefined
-              }
-              showEvidence={Boolean(lote.deliveredAt)}
-              evidenceSrc={lote.deliveryPhotoUrl ?? undefined}
-              seal={shortHash(lote.deliverySeal)}
-            />
-          )}
         </TraceList>
       </Block>
+
+      <ProofCard title={proofTitle} photoSrc={proofSrc} meta={proofMeta} seal={proofSeal} />
+
+      {anomaly && (
+        <ReadoutCard
+          eyebrow="IA · anomalía"
+          label={
+            missing
+              ? "La cantidad recibida no coincide con la declarada"
+              : inference?.outcome === "invalid"
+                ? "La foto no se pudo leer como un kit"
+                : "El modelo no está seguro de lo que ve"
+          }
+          confidence={Math.round((inference?.confidence ?? 0.87) * 100)}
+          note={
+            missing
+              ? `Salieron ${lote?.totalUnits ?? 0} unidades y en destino faltó ${lote?.missingUnits}.`
+              : inference
+                ? `Leyó ${inference.proposedType ?? "—"} · ${KIT_LABEL[inference.proposedKit] ?? inference.proposedKit}.`
+                : undefined
+          }
+        />
+      )}
+
+      {anchor.verified && (
+        <Block tone="dark" title="Anclaje">
+          <TraceList>
+            <TraceEntry
+              step="05"
+              state="done"
+              title="Anclada en la cadena"
+              place={shortHash(anchor.txHash) || "sin transacción"}
+              timestamp={when}
+              seal={shortHash(anchor.txHash)}
+            />
+          </TraceList>
+        </Block>
+      )}
 
       {verified && <Notice>{verified}</Notice>}
 

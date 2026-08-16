@@ -21,7 +21,7 @@ export default function HomePage() {
   if (loading || !me) {
     return (
       <Phone tabs={false}>
-        <Wordmark name="Trazo" descriptor="Trazabilidad de donaciones" />
+        <Wordmark name="trazo" descriptor="Trazabilidad de donaciones" />
         <Loading />
       </Phone>
     );
@@ -35,7 +35,6 @@ export default function HomePage() {
 function VolunteerScreen() {
   return (
     <Phone role="volunteer">
-      <Wordmark name="Trazo" descriptor="Cadena de custodia" />
       <VolunteerHome />
     </Phone>
   );
@@ -56,20 +55,20 @@ function DonorHome() {
 
   return (
     <Phone role="donor">
-      <Wordmark name="Trazo" descriptor="Trazabilidad de donaciones" />
-
       {active ? (
         <MemberCard
+          tone="teal"
           tier={`${active.registeredQty} registradas`}
           caption="Llegada abierta en el centro"
-          watermark="Trazo"
+          watermark="trazo"
           stats={[{ label: "Unidades", value: String(active.registeredQty) }]}
         />
       ) : (
         <MemberCard
+          tone="teal"
           tier="Sin llegada activa"
           caption={donations ? "Mira lo que piden y llévalo al centro" : "…"}
-          watermark="Trazo"
+          watermark="trazo"
           stats={[{ label: "Pedidos abiertos", value: String(openKits) }]}
         />
       )}
@@ -110,7 +109,6 @@ function EntityHome() {
 
   return (
     <Phone role="entity">
-      <Wordmark name="Trazo" descriptor="Centro de acopio" />
       <EntityPanel requests={requests} kitLabel={KIT_LABEL} />
     </Phone>
   );

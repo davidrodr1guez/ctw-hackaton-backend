@@ -8,6 +8,8 @@ export interface MemberCardStat {
   value: string;
 }
 
+export type MemberCardTone = "paper" | "mustard" | "orange" | "teal";
+
 export interface MemberCardProps {
   /** Tier name in the title face, e.g. "VIP". */
   tier: string;
@@ -19,11 +21,14 @@ export interface MemberCardProps {
   stats?: MemberCardStat[];
   /** Show the QR affordance at the bottom right. */
   showQr?: boolean;
+  /** Colour of the slab. */
+  tone?: MemberCardTone;
 }
 
 /**
- * The membership card: a white slab with the tier set large, a ghosted brand
- * watermark behind it, and the member's stats printed along the bottom edge.
+ * Hero card: a coloured slab with the figure set large and stats along the
+ * bottom. Tone carries the role — mustard for the entity, orange for the
+ * gestor, teal for the donor.
  */
 export function MemberCard({
   tier,
@@ -31,9 +36,10 @@ export function MemberCard({
   watermark,
   stats = [],
   showQr = true,
+  tone = "paper",
 }: MemberCardProps) {
   return (
-    <div className="k-member-card">
+    <div className={`k-member-card k-member-card--${tone}`}>
       <div className="k-member-card__head">
         <span className="k-member-card__tier">{tier}</span>
         {caption && <span className="k-member-card__caption">{caption}</span>}

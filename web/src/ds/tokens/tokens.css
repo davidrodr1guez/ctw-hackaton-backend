@@ -1,36 +1,39 @@
 :root {
-  /* Surface — a dark shell holding light cards; accents carry the meaning */
-  --k-paper: #0a0a0a;
+  /* Surface — black shell, charcoal slabs, light cards */
+  --k-paper: #050505;
   --k-ink: #0a0a0a;
   --k-card: #ffffff;
+  --k-card-dark: #1a1a1a;
+  --k-sand: #e7dcc8;
 
-  /* Accents — each one owns a role, never decoration */
-  --k-orange: #ff5a1f;
-  --k-mustard: #f0b429;
-  --k-teal: #a9d8d0;
+  /* Accents — each one owns a role */
+  --k-orange: #ff4d1a;
+  --k-mustard: #f5c400;
+  --k-teal: #6edcc8;
+  --k-teal-deep: #1a8f7c;
 
   /* Text on the shell */
   --k-text-on-paper: #ffffff;
-  --k-text-muted-on-paper: rgba(255, 255, 255, 0.6);
+  --k-text-muted-on-paper: rgba(255, 255, 255, 0.55);
   --k-text-faint-on-paper: rgba(255, 255, 255, 0.32);
-  --k-hairline-on-paper: rgba(255, 255, 255, 0.16);
+  --k-hairline-on-paper: rgba(255, 255, 255, 0.12);
 
-  /* Text on light surfaces — cards stay light, so these stay dark */
-  --k-text-on-card: #0a0a0a;
+  /* Text on light surfaces */
+  --k-text-on-card: #111111;
   --k-text-on-ink: #ffffff;
-  --k-text-muted: rgba(10, 10, 10, 0.55);
-  --k-text-faint: rgba(10, 10, 10, 0.3);
+  --k-text-muted: rgba(17, 17, 17, 0.55);
+  --k-text-faint: rgba(17, 17, 17, 0.32);
   --k-text-muted-on-ink: rgba(255, 255, 255, 0.55);
 
   /* Lines & marks */
-  --k-hairline: rgba(10, 10, 10, 0.14);
-  --k-hairline-on-ink: rgba(255, 255, 255, 0.18);
+  --k-hairline: rgba(17, 17, 17, 0.12);
+  --k-hairline-on-ink: rgba(255, 255, 255, 0.14);
   --k-stroke: 1.5px;
-  --k-watermark: rgba(10, 10, 10, 0.07);
+  --k-watermark: rgba(17, 17, 17, 0.08);
 
-  /* Radius — corners are soft now; the system reads as cards, not filing */
-  --k-radius-card: 20px;
-  --k-radius-sm: 12px;
+  /* Radius — soft cards, like the mock */
+  --k-radius-card: 24px;
+  --k-radius-sm: 14px;
   --k-radius-pill: 999px;
 
   /* Spacing */
@@ -42,25 +45,25 @@
   --k-space-xl: 32px;
 
   /* Typography */
-  --k-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --k-font-sans: var(--font-outfit), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --k-font-mono: "SF Mono", ui-monospace, Menlo, monospace;
 
-  --k-fs-display: 42px;
-  --k-fs-title: 24px;
-  --k-fs-subtitle: 15px;
-  --k-fs-body: 14px;
-  --k-fs-label: 11px;
-  --k-fs-micro: 10px;
+  --k-fs-display: 34px;
+  --k-fs-title: 22px;
+  --k-fs-subtitle: 16px;
+  --k-fs-body: 15px;
+  --k-fs-label: 12px;
+  --k-fs-micro: 11px;
 
   --k-fw-light: 400;
   --k-fw-regular: 400;
   --k-fw-medium: 600;
   --k-fw-bold: 700;
 
-  /* Tracking is dialled back: the voice is bold and plain, not letterpressed */
-  --k-tracking-display: -0.01em;
-  --k-tracking-wide: 0.06em;
+  --k-tracking-display: -0.04em;
+  --k-tracking-wide: 0.08em;
   --k-tracking-normal: 0;
 
-  --k-leading-tight: 1.1;
-  --k-leading-body: 1.4;
+  --k-leading-tight: 1.15;
+  --k-leading-body: 1.45;
 }

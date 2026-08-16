@@ -5,16 +5,15 @@ export interface ScreenProps {
   children: React.ReactNode;
   /** Sticky footer slot, normally a `TabBar`. */
   tabBar?: React.ReactNode;
-  /** Draw the four registration crosses in the gutters. On by default. */
+  /** Draw the four registration crosses. Off by default — the cards carry the page. */
   marks?: boolean;
 }
 
 /**
- * The paper substrate every kiosk screen sits on: grey ground, generous gutters,
- * and registration crosses at the corners of the content column. Wrap every
- * composition in this — components are drawn for this background, not for white.
+ * Dark substrate every Trazo screen sits on. Components are drawn for this
+ * black ground, not for white.
  */
-export function Screen({ children, tabBar, marks = true }: ScreenProps) {
+export function Screen({ children, tabBar, marks = false }: ScreenProps) {
   return (
     <div className="k-screen">
       <div className="k-screen__body">

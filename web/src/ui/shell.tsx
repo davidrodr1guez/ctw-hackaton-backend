@@ -2,8 +2,14 @@
 
 import React from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { Screen, TabBar } from "@/ds";
+import { Screen, TabBar, Wordmark } from "@/ds";
 import type { Role } from "@/ui/api";
+
+const ROLE_BADGE: Record<Role, string> = {
+  donor: "DONANTE",
+  entity: "ENTIDAD",
+  volunteer: "GESTOR",
+};
 
 /* Glifos de 20×20 en currentColor — el TabBar les pone el color. */
 const glyph = (...d: string[]) => (
@@ -93,6 +99,7 @@ export function Phone({
             tabs && role ? <TabBar items={items} activeId={active} onSelect={(id) => router.push(id)} /> : undefined
           }
         >
+          {role && <Wordmark name="trazo" badge={ROLE_BADGE[role]} />}
           {children}
         </Screen>
       </div>

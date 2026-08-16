@@ -185,6 +185,9 @@ export default function DonarPage() {
             <>
               {registrable && (
                 <ReadoutCard
+                  eyebrow={
+                    inference.outcome === "low_confidence" ? "IA · revisa" : "IA · lectura"
+                  }
                   label={label(inference.proposedType)}
                   confidence={Math.round(inference.confidence * 100)}
                   items={[

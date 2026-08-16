@@ -28,7 +28,7 @@ export default function LoginPage() {
 
   return (
     <Phone tabs={false}>
-      <Wordmark name="Trazo" descriptor="Trazabilidad de donaciones" />
+      <Wordmark name="trazo" descriptor="Trazabilidad de donaciones" />
 
       <Block title="Entrar" footnote="Donante ve lo que falta; entidad publica; voluntario sella la custodia.">
         <FieldRow label="Email" value={email} onChange={setEmail} placeholder="tu@correo.com" />
