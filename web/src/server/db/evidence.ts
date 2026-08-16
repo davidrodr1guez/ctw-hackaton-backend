@@ -1,10 +1,19 @@
 import { encryptEvidence, sha256, storeEvidenceFile } from "@/domain/evidence";
+import { sealHash } from "@/domain/geo";
 import { newId, store } from "@/server/db/store";
-import type { Evidence, Inference, InferenceOutcome, Kit } from "@/domain/types";
+import type { Evidence, GeoPoint, Inference, InferenceOutcome, Kit } from "@/domain/types";
 
-export function saveEvidence(bytes: Buffer, mime: string): Evidence {
+/**
+ * Guarda la foto y devuelve su registro.
+ *
+ * La misma foto tomada en dos lugares son dos hechos distintos, así que lo que
+ * deduplica es el sello —foto más lugar— y no solo los píxeles. El archivo
+ * cifrado sí se comparte: se escribe por huella de foto.
+ */
+export function saveEvidence(bytes: Buffer, mime: string, geo?: GeoPoint): Evidence {
   const hash = sha256(bytes);
-  const existing = [...store.evidence.values()].find((e) => e.sha256 === hash);
+  const seal = sealHash(hash, geo);
+  const existing = [...store.evidence.values()].find((e) => e.seal === seal);
   if (existing) return existing;
   const encrypted = encryptEvidence(bytes);
   const cipherPath = storeEvidenceFile(hash, encrypted);
@@ -15,6 +24,8 @@ export function saveEvidence(bytes: Buffer, mime: string): Evidence {
     mime,
     byteSize: bytes.length,
     createdAt: new Date().toISOString(),
+    geo,
+    seal,
   };
   store.evidence.set(row.id, row);
   return row;

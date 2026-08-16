@@ -1,5 +1,7 @@
 "use client";
 
+import { appendFix, currentFix } from "@/ui/geo";
+
 export type Role = "donor" | "entity" | "volunteer";
 export type Kit = "alimentacion" | "aseo" | "ropa" | "bebe" | "abrigo" | "invalido";
 
@@ -97,6 +99,9 @@ export type Inventory = {
   pending: { productType: string; units: number; donors: number }[];
 };
 
+/** Dónde se tomó una foto, tal como quedó sellado. */
+export type GeoFix = { lat: number; lon: number; accuracyM: number; capturedAt: string };
+
 export type UnitDetail = {
   fact: {
     unitId: string;
@@ -108,7 +113,12 @@ export type UnitDetail = {
     registeredAt?: string;
     eventType: string;
   };
-  evidence: { sha256?: string; previewUrl: string };
+  evidence: {
+    sha256?: string;
+    seal?: string;
+    geo: GeoFix | null;
+    previewUrl: string;
+  };
   inference: Inference | null;
   anchor: { txHash?: string; verified: boolean };
   lote: Lote | null;
@@ -160,9 +170,10 @@ export const api = {
     postJson<Donation>("/api/donaciones", input),
   cancelarDonacion: (id: string) => postJson<Donation>(`/api/donaciones/${id}/cancel`, {}),
 
-  reconocer: (donationId: string, photo: File) => {
+  reconocer: async (donationId: string, photo: File) => {
     const form = new FormData();
     form.append("photo", photo);
+    appendFix(form, await currentFix());
     return call<Inference>(`/api/donaciones/${donationId}/reconocer`, {
       method: "POST",
       body: form,
@@ -179,16 +190,20 @@ export const api = {
   lote: (id: string) => call<Lote>(`/api/lotes/${id}`),
   abrirLote: () => postJson<Lote>("/api/lotes", {}),
 
-  sellarLote: (id: string, input: { destination: string; vehiclePlate: string; carrier: string; photo: File }) => {
+  sellarLote: async (
+    id: string,
+    input: { destination: string; vehiclePlate: string; carrier: string; photo: File },
+  ) => {
     const form = new FormData();
     form.append("photo", input.photo);
     form.append("destination", input.destination);
     form.append("vehiclePlate", input.vehiclePlate);
     form.append("carrier", input.carrier);
+    appendFix(form, await currentFix());
     return call<Lote>(`/api/lotes/${id}/sellar`, { method: "POST", body: form });
   },
 
-  registrarLlegada: (
+  registrarLlegada: async (
     id: string,
     input: { counts: { productType: string; arrivedQty: number }[]; note: string; photo: File },
   ) => {
@@ -196,10 +211,11 @@ export const api = {
     form.append("photo", input.photo);
     form.append("counts", JSON.stringify(input.counts));
     form.append("note", input.note);
+    appendFix(form, await currentFix());
     return call<Lote>(`/api/lotes/${id}/llegada`, { method: "POST", body: form });
   },
 
-  registrarEntrega: (
+  registrarEntrega: async (
     id: string,
     input: { deliveryPoint: string; families: number; confirmation: string; photo: File },
   ) => {
@@ -208,6 +224,7 @@ export const api = {
     form.append("deliveryPoint", input.deliveryPoint);
     form.append("families", String(input.families));
     form.append("confirmation", input.confirmation);
+    appendFix(form, await currentFix());
     return call<Lote>(`/api/lotes/${id}/entrega`, { method: "POST", body: form });
   },
 

@@ -1,6 +1,7 @@
 import { requireActor } from "@/server/auth";
 import { validateImage } from "@/domain/image-policy";
 import { saveEvidence, saveInference } from "@/server/db/evidence";
+import { readGeo } from "@/server/photo";
 import { classifyPhoto } from "@/server/inference-client";
 import { jsonError, jsonOk } from "@/server/errors";
 import { store } from "@/server/db/store";
@@ -22,7 +23,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const bytes = Buffer.from(await photo.arrayBuffer());
     const mime = validateImage(bytes, photo.type);
     const classified = await classifyPhoto(bytes, photo.name);
-    const evidence = saveEvidence(bytes, mime);
+    const evidence = saveEvidence(bytes, mime, readGeo(form));
     const inference = saveInference({
       donationId: donation.id,
       evidenceId: evidence.id,

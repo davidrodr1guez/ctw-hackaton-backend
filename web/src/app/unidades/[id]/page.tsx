@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ActionButton, Block, MemberCard, PageHead, TickerStrip, TraceEntry, TraceList } from "@/ds";
 import { api, errorMessage, type ProductType, type UnitDetail } from "@/ui/api";
-import { KIT_LABEL, shortHash, stamp } from "@/ui/format";
+import { formatFix, KIT_LABEL, shortHash, stamp } from "@/ui/format";
 import { Loading, Notice, Phone } from "@/ui/shell";
 
 export default function UnidadPage() {
@@ -56,7 +56,7 @@ export default function UnidadPage() {
         ]}
       />
 
-      <Block footnote="La foto no se publica: on-chain solo va su huella (sha256).">
+      <Block footnote="La foto no se publica: on-chain solo va su sello, la huella de la foto atada al lugar donde se tomó.">
         <TraceList>
           <TraceEntry
             step="01"
@@ -76,11 +76,16 @@ export default function UnidadPage() {
             step="03"
             state="done"
             title="Unidad fotografiada"
-            place="Evidencia cifrada en el servidor"
+            place={
+              evidence.geo
+                ? formatFix(evidence.geo)
+                : "Evidencia cifrada en el servidor · sin ubicación"
+            }
             timestamp={when}
+            actor={evidence.geo ? "Ubicación sellada junto con la foto" : undefined}
             showEvidence
             evidenceSrc={evidence.previewUrl}
-            seal={shortHash(evidence.sha256)}
+            seal={shortHash(evidence.seal ?? evidence.sha256)}
           />
           <TraceEntry
             step="04"
@@ -160,7 +165,9 @@ export default function UnidadPage() {
       <ActionButton label="Verificar contra la cadena" tone="outline" onClick={() => void verify()} />
       <ActionButton label="Mis llegadas" onClick={() => router.push("/donaciones")} />
 
-      <TickerStrip>Huella {shortHash(evidence.sha256) || "—"} · el donante ve esta foto, no el público</TickerStrip>
+      <TickerStrip>
+        Sello {shortHash(evidence.seal ?? evidence.sha256) || "—"} · el donante ve esta foto, no el público
+      </TickerStrip>
     </Phone>
   );
 }

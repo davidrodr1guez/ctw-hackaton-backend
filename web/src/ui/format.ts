@@ -32,6 +32,11 @@ export function faltan(n: number, singular: string, pluralForm = `${singular}s`)
   return `${n === 1 ? "falta" : "faltan"} ${plural(n, singular, pluralForm)}`;
 }
 
+/** "4.609700, -74.081700 · ±12 m" — el lugar como lo lee el donante. */
+export function formatFix(fix: { lat: number; lon: number; accuracyM: number }): string {
+  return `${fix.lat.toFixed(6)}, ${fix.lon.toFixed(6)} · ±${Math.round(fix.accuracyM)} m`;
+}
+
 export const KIT_LABEL: Record<string, string> = {
   alimentacion: "Alimentación",
   aseo: "Aseo",

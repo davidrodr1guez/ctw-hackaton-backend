@@ -1,4 +1,7 @@
 import type { DonationKit } from "@/domain/kits";
+import type { GeoPoint } from "@/domain/geo";
+
+export type { GeoPoint };
 
 export type Role = "donor" | "entity" | "volunteer";
 export type Kit = DonationKit | "invalido";
@@ -70,6 +73,10 @@ export type Evidence = {
   mime: string;
   byteSize: number;
   createdAt: string;
+  /** Dónde se tomó, cuando el dispositivo lo entregó. */
+  geo?: GeoPoint;
+  /** Huella de foto y lugar atados: es esto, no `sha256`, lo que se ancla. */
+  seal: string;
 };
 
 export type Inference = {

@@ -9,7 +9,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const actor = requireActor(req, "volunteer");
     const { id } = await ctx.params;
     const form = await req.formData();
-    const { evidenceId, sha256 } = await readCustodyPhoto(form);
+    const { evidenceId, seal } = await readCustodyPhoto(form);
 
     let counts: { productType: string; arrivedQty: number }[];
     try {
@@ -25,7 +25,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       counts,
       note: field(form, "note"),
       evidenceId,
-      evidenceHash: sha256,
+      evidenceHash: seal,
     });
     return jsonOk(loteDto(lote));
   } catch (e) {

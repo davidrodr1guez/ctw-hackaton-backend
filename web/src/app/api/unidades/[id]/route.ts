@@ -27,6 +27,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       },
       evidence: {
         sha256: evidence?.sha256,
+        seal: evidence?.seal,
+        geo: evidence?.geo ?? null,
         previewUrl: `/api/unidades/${id}/preview`,
       },
       inference: inference
