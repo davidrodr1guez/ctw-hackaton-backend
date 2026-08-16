@@ -23,12 +23,12 @@ export const FPS = 30;
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
 
-const TITLE = 150;
-const NEEDS = 210;
-const EVIDENCE = 420;
-const CUPOS = 180;
-const CUSTODY = 390;
-const TRACE = 390;
+const TITLE = 140;
+const NEEDS = 190;
+const EVIDENCE = 380;
+const CUPOS = 160;
+const CUSTODY = 360;
+const TRACE = 360;
 const CLOSE = 210;
 export const DURATION = TITLE + NEEDS + EVIDENCE + CUPOS + CUSTODY + TRACE + CLOSE;
 
@@ -110,6 +110,7 @@ function Needs() {
   return (
     <Scene duration={NEEDS}>
       <Stage
+        duration={NEEDS}
         caption={
           <Caption
             index="01 · Donante"
@@ -118,7 +119,7 @@ function Needs() {
           />
         }
         phone={
-          <DemoPhone active="/solicitudes" overlay={<Tap x="50%" y="29%" at={132} />}>
+          <DemoPhone active="/solicitudes" shineAt={54} overlay={<Tap x="50%" y="29%" at={132} />}>
             <Rise>
               <PageHead title="Qué falta" reference="Centro de acopio" />
             </Rise>
@@ -172,6 +173,7 @@ function Evidence() {
   return (
     <Scene duration={EVIDENCE}>
       <Stage
+        duration={EVIDENCE}
         caption={
           <CaptionSwap
             beats={[
@@ -199,6 +201,7 @@ function Evidence() {
         phone={
           <DemoPhone
             active="/donaciones"
+            shineAt={340}
             overlay={
               <>
                 {!snapped && <Tap x="50%" y="58%" at={64} />}
@@ -266,6 +269,7 @@ function Registered() {
   return (
     <Scene duration={CUPOS}>
       <Stage
+        duration={CUPOS}
         caption={
           <Caption
             index="03 · Cupo"
@@ -274,7 +278,7 @@ function Registered() {
           />
         }
         phone={
-          <DemoPhone active="/solicitudes">
+          <DemoPhone active="/solicitudes" shineAt={100}>
             <Rise>
               <PageHead title="Qué falta" reference="Centro de acopio" />
             </Rise>
@@ -329,6 +333,7 @@ function Custody() {
   return (
     <Scene duration={CUSTODY}>
       <Stage
+        duration={CUSTODY}
         caption={
           <CaptionSwap
             beats={[
@@ -357,6 +362,7 @@ function Custody() {
           <DemoPhone
             role="volunteer"
             active={phase === "acopio" ? "/" : "/lotes"}
+            shineAt={300}
             overlay={
               <>
                 {phase === "acopio" && <Tap x="50%" y="74%" at={96} />}
@@ -418,6 +424,7 @@ function Trace() {
   return (
     <Scene duration={TRACE}>
       <Stage
+        duration={TRACE}
         caption={
           <Caption
             index="05 · Trazabilidad"
@@ -426,7 +433,7 @@ function Trace() {
           />
         }
         phone={
-          <DemoPhone active="/donaciones">
+          <DemoPhone active="/donaciones" shineAt={330}>
             <Rise>
               <PageHead title="Dónde va la donación" reference="0x7c…91a" />
             </Rise>

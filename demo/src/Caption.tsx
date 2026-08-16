@@ -1,5 +1,6 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Push } from "./motion";
 
 export function Caption({
   index,
@@ -62,7 +63,15 @@ export function Caption({
   );
 }
 
-export function Stage({ caption, phone }: { caption: React.ReactNode; phone: React.ReactNode }) {
+export function Stage({
+  caption,
+  phone,
+  duration = 240,
+}: {
+  caption: React.ReactNode;
+  phone: React.ReactNode;
+  duration?: number;
+}) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const enter = spring({ fps, frame, config: { damping: 18, stiffness: 90, mass: 0.85 } });
@@ -76,10 +85,10 @@ export function Stage({ caption, phone }: { caption: React.ReactNode; phone: Rea
         className="demo-stage__phone"
         style={{
           opacity: enter,
-          transform: `translateY(${interpolate(enter, [0, 1], [48, 0]) + float}px) translateX(${drift}px) scale(${interpolate(enter, [0, 1], [0.9, 1])}) rotate(${interpolate(enter, [0, 1], [1.4, 0])}deg)`,
+          transform: `translateY(${interpolate(enter, [0, 1], [48, 0]) + float}px) translateX(${drift}px) scale(${interpolate(enter, [0, 1], [0.92, 1])}) rotate(${interpolate(enter, [0, 1], [1.4, 0])}deg)`,
         }}
       >
-        {phone}
+        <Push duration={duration}>{phone}</Push>
       </div>
     </div>
   );

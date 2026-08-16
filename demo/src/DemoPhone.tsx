@@ -1,5 +1,6 @@
 import React from "react";
 import { Screen, TabBar } from "../../web/src/ds";
+import { Shine } from "./motion";
 
 const glyph = (...d: string[]) => (
   <svg width={20} height={20} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
@@ -30,16 +31,23 @@ export function DemoPhone({
   role = "donor",
   active = "/",
   overlay,
+  shineAt,
 }: {
   children: React.ReactNode;
   role?: "donor" | "volunteer";
   active?: string;
   overlay?: React.ReactNode;
+  /** Frame (relative to this scene) where the light sweep crosses the device. */
+  shineAt?: number;
 }) {
   return (
-    <div className="demo-phone">
-      <Screen tabBar={<TabBar items={TABS[role]} activeId={active} />}>{children}</Screen>
-      {overlay}
+    <div className="demo-device">
+      <div className="demo-device__notch" />
+      <div className="demo-phone">
+        <Screen tabBar={<TabBar items={TABS[role]} activeId={active} />}>{children}</Screen>
+        {overlay}
+        {shineAt != null && <Shine at={shineAt} />}
+      </div>
     </div>
   );
 }

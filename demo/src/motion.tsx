@@ -1,5 +1,5 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 
 export function useSpring(delay = 0, config?: { damping?: number; stiffness?: number; mass?: number }) {
   const frame = useCurrentFrame();
@@ -48,6 +48,56 @@ export function Scene({ duration, children }: { duration: number; children: Reac
   });
   return (
     <div style={{ position: "absolute", inset: 0, background: "#0a0a0a", opacity }}>{children}</div>
+  );
+}
+
+/**
+ * Slow, continuous camera push over the life of a scene — the "Apple demo"
+ * cue that the shot is alive, not a static slide. Barely perceptible per
+ * frame, unmistakable across the scene.
+ */
+export function Push({
+  duration,
+  from = 1,
+  to = 1.045,
+  children,
+}: {
+  duration: number;
+  from?: number;
+  to?: number;
+  children: React.ReactNode;
+}) {
+  const frame = useCurrentFrame();
+  const scale = interpolate(frame, [0, duration], [from, to], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  return <div style={{ height: "100%", transform: `scale(${scale})` }}>{children}</div>;
+}
+
+/**
+ * A soft diagonal light band that crosses the device once — the "card
+ * shine sweep" beat. Sits above the screen content, blended so it glints
+ * rather than washes it out.
+ */
+export function Shine({ at, span = 34 }: { at: number; span?: number }) {
+  const frame = useCurrentFrame();
+  const t = frame - at;
+  if (t < -4 || t > span + 4) return null;
+  const pos = interpolate(t, [0, span], [-40, 150], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.inOut(Easing.cubic),
+  });
+  const opacity = interpolate(t, [0, 6, span - 6, span], [0, 1, 1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  return (
+    <div className="demo-shine" style={{ opacity }}>
+      <div className="demo-shine__band" style={{ left: `${pos}%` }} />
+    </div>
   );
 }
 
