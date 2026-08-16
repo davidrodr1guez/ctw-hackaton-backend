@@ -1,4 +1,4 @@
-# CTW · Donaciones trazables
+# Trazo · Donaciones trazables
 
 Aplicación de hackathon: una entidad (p. ej. Cruz Roja) publica lo que
 necesita (alimentación, aseo, ropa, bebé, abrigo). El donante ve el pedido,
