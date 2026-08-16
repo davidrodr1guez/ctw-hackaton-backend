@@ -5,19 +5,41 @@ necesita (alimentación, aseo, ropa, bebé, abrigo). El donante ve el pedido,
 lo lleva al centro de acopio y, al registrar cada unidad, se descuenta el
 cupo. El hecho se ancla on-chain **sin la foto**.
 
+## 🔗 Pruébalo en producción
+
+**[ctw-trazo.vercel.app](https://ctw-trazo.vercel.app)**
+
+Entra con cualquiera de las tres cuentas demo (clave `demo123` para todas)
+y navega el flujo real, con fotos y clasificación por IA:
+
+| Rol | Email | Qué ver |
+|---|---|---|
+| Donante | `donante@demo.local` | Ve qué falta, fotografía una unidad, la IA la clasifica |
+| Entidad | `cruzroja@demo.local` | Publica una solicitud y sigue cuánto se ha cubierto |
+| Gestor / voluntario | `voluntario@demo.local` | Arma un lote con lo que ya tiene foto, lo sella y lo entrega |
+
+Recorrido sugerido para jurados (~3 min): entra como **donante**, registra
+una unidad con foto real (no basta el nombre del archivo); entra como
+**gestor**, abre un lote con esa unidad y séllalo; abre el enlace de
+trazabilidad de la unidad para ver el recorrido completo, de la foto al
+sello on-chain.
+
+Video de 60 s con el mismo recorrido: `demo/out/trazo-demo.mp4` (`cd demo && npm run render` para generarlo).
+
 ## Módulos
 
-- `web/` — Next.js 15 (UI + BFF)
+- `web/` — Next.js 15 (UI + BFF), desplegado en Vercel como `ctw-trazo`
 - `inference/` — FastAPI + clasificador de catálogo (CLIP pin opcional)
 - `contracts/` — `DonationRegistry` (Foundry / Anvil)
 - `demo/` — video de producto en Remotion
 
 ## Variables
 
-Copia `web/.env.example`. Nunca subas claves. Demo:
+Copia `web/.env.example`. Nunca subas claves. Demo (clave `demo123`):
 
-- `cruzroja@demo.local` / `demo123` (entidad)
-- `donante@demo.local` / `demo123` (donante)
+- `cruzroja@demo.local` (entidad)
+- `donante@demo.local` (donante)
+- `voluntario@demo.local` (gestor / voluntario)
 
 ## Arranque local
 
@@ -65,4 +87,4 @@ cd demo
 npm run render
 ```
 
-El archivo queda en `demo/out/trazo-demo.mp4` (~65 s, 1920×1080).
+El archivo queda en `demo/out/trazo-demo.mp4` (60 s exactos, 1920×1080).
