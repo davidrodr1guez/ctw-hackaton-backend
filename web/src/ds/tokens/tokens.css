@@ -1,0 +1,66 @@
+:root {
+  /* Surface — a dark shell holding light cards; accents carry the meaning */
+  --k-paper: #0a0a0a;
+  --k-ink: #0a0a0a;
+  --k-card: #ffffff;
+
+  /* Accents — each one owns a role, never decoration */
+  --k-orange: #ff5a1f;
+  --k-mustard: #f0b429;
+  --k-teal: #a9d8d0;
+
+  /* Text on the shell */
+  --k-text-on-paper: #ffffff;
+  --k-text-muted-on-paper: rgba(255, 255, 255, 0.6);
+  --k-text-faint-on-paper: rgba(255, 255, 255, 0.32);
+  --k-hairline-on-paper: rgba(255, 255, 255, 0.16);
+
+  /* Text on light surfaces — cards stay light, so these stay dark */
+  --k-text-on-card: #0a0a0a;
+  --k-text-on-ink: #ffffff;
+  --k-text-muted: rgba(10, 10, 10, 0.55);
+  --k-text-faint: rgba(10, 10, 10, 0.3);
+  --k-text-muted-on-ink: rgba(255, 255, 255, 0.55);
+
+  /* Lines & marks */
+  --k-hairline: rgba(10, 10, 10, 0.14);
+  --k-hairline-on-ink: rgba(255, 255, 255, 0.18);
+  --k-stroke: 1.5px;
+  --k-watermark: rgba(10, 10, 10, 0.07);
+
+  /* Radius — corners are soft now; the system reads as cards, not filing */
+  --k-radius-card: 20px;
+  --k-radius-sm: 12px;
+  --k-radius-pill: 999px;
+
+  /* Spacing */
+  --k-space-2xs: 4px;
+  --k-space-xs: 8px;
+  --k-space-sm: 12px;
+  --k-space-md: 16px;
+  --k-space-lg: 24px;
+  --k-space-xl: 32px;
+
+  /* Typography */
+  --k-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --k-fs-display: 42px;
+  --k-fs-title: 24px;
+  --k-fs-subtitle: 15px;
+  --k-fs-body: 14px;
+  --k-fs-label: 11px;
+  --k-fs-micro: 10px;
+
+  --k-fw-light: 400;
+  --k-fw-regular: 400;
+  --k-fw-medium: 600;
+  --k-fw-bold: 700;
+
+  /* Tracking is dialled back: the voice is bold and plain, not letterpressed */
+  --k-tracking-display: -0.01em;
+  --k-tracking-wide: 0.06em;
+  --k-tracking-normal: 0;
+
+  --k-leading-tight: 1.1;
+  --k-leading-body: 1.4;
+}

@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@/server/errors";
 import { store } from "@/server/db/store";
 import { HttpError } from "@/server/errors";
 import { getUnitOnChain } from "@/server/registry";
+import { loteDto } from "@/domain/lote";
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
@@ -26,6 +27,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       },
       evidence: {
         sha256: evidence?.sha256,
+        seal: evidence?.seal,
+        geo: evidence?.geo ?? null,
         previewUrl: `/api/unidades/${id}/preview`,
       },
       inference: inference
@@ -46,6 +49,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         txHash: unit.chainTx,
         verified: anchor.exists,
       },
+      lote: unit.loteId && store.lotes.has(unit.loteId) ? loteDto(store.lotes.get(unit.loteId)!) : null,
     });
   } catch (e) {
     return jsonError(e);

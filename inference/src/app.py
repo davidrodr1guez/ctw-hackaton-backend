@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 
-from classify import classify_from_filename
+from classify import classify_image
 
 ALLOWED = {"image/jpeg", "image/png", "image/webp"}
 MAX_BYTES = 8 * 1024 * 1024
@@ -32,7 +32,7 @@ async def classify(photo: UploadFile = File(...)) -> dict:
     if not data or len(data) > MAX_BYTES:
         raise HTTPException(status_code=400, detail="imagen_no_conforme")
     try:
-        Image.open(io.BytesIO(data)).verify()
+        image = Image.open(io.BytesIO(data)).convert("RGB")
     except (UnidentifiedImageError, OSError) as exc:
         raise HTTPException(status_code=400, detail="imagen_no_conforme") from exc
-    return classify_from_filename(photo.filename)
+    return classify_image(image)

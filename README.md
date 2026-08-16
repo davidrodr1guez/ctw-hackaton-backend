@@ -1,14 +1,16 @@
 # CTW · Donaciones trazables
 
-Aplicación de hackathon: una entidad (p. ej. Cruz Roja) publica kits de
-aseo o alimentación; un donante declara tipo y cantidad, fotografía cada
-unidad y, tras confirmar, el hecho se ancla on-chain **sin la foto**.
+Aplicación de hackathon: una entidad (p. ej. Cruz Roja) publica lo que
+necesita (alimentación, aseo, ropa, bebé, abrigo). El donante ve el pedido,
+lo lleva al centro de acopio y, al registrar cada unidad, se descuenta el
+cupo. El hecho se ancla on-chain **sin la foto**.
 
 ## Módulos
 
 - `web/` — Next.js 15 (UI + BFF)
 - `inference/` — FastAPI + clasificador de catálogo (CLIP pin opcional)
 - `contracts/` — `DonationRegistry` (Foundry / Anvil)
+- `demo/` — video de producto en Remotion
 
 ## Variables
 
@@ -19,29 +21,22 @@ Copia `web/.env.example`. Nunca subas claves. Demo:
 
 ## Arranque local
 
+El reconocimiento usa **CLIP** (`Xenova/clip-vit-base-patch32`): mira los
+píxeles y clasifica contra el catálogo (lentejas, jabón, camiseta, pañales…).
+La primera foto descarga el modelo (~100 MB).
+
 ```bash
-# 1. Cadena
-cd contracts && anvil
-
-# 2. Contrato (otra terminal)
-cd contracts
-forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --private-key \
-  0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
-
-# 3. Inferencia
-cd inference
-python3 -m venv .venv && .venv/bin/pip install fastapi uvicorn python-multipart pillow
-.venv/bin/uvicorn app:app --app-dir src --port 8091
-
-# 4. Producto (usa clasificador stub si CTW_STUB_INFERENCE no es 0)
 cd web
 npm install
 npm run dev
 ```
 
-Abrir http://localhost:3000
+Abrir http://localhost:3000 y sube una foto real del producto (no basta
+con el nombre del archivo).
 
-Para hablar con el servicio Python: `CTW_STUB_INFERENCE=0`.
+Tests (ahí sí se usa un stub, para no bajar CLIP): `cd web && npm test`.
+
+Para forzar el stub en local: `CTW_STUB_INFERENCE=1`.
 
 ## Tests
 
@@ -52,3 +47,22 @@ cd contracts && forge test
 ```
 
 Validación de producto: `specs/001-object-onchain-registry/quickstart.md` (V1–V7).
+
+## Demo en video (Remotion)
+
+Recorre las pantallas reales de Trazo: qué falta, foto + CLIP, cupo al registrar, lote y entrega.
+
+```bash
+cd demo
+npm install
+npm run studio
+```
+
+Para exportar el mp4:
+
+```bash
+cd demo
+npm run render
+```
+
+El archivo queda en `demo/out/trazo-demo.mp4` (~65 s, 1920×1080).
