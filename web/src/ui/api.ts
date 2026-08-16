@@ -5,7 +5,7 @@
  * para que las pantallas hablen del dominio y no de fetch.
  */
 
-export type Role = "donor" | "entity";
+export type Role = "donor" | "entity" | "volunteer";
 export type Kit = "alimentacion" | "aseo" | "invalido";
 
 export type Me = { id: string; email: string; role: Role };
@@ -64,6 +64,51 @@ export type Unit = {
   productType: string;
   kit: Exclude<Kit, "invalido">;
   txHash: string | null;
+};
+
+export type LoteStatus = "open" | "sealed" | "arrived" | "delivered";
+
+export type LoteLine = {
+  productType: string;
+  sentQty: number;
+  arrivedQty: number | null;
+  donors: number;
+};
+
+export type Lote = {
+  id: string;
+  code: string;
+  status: LoteStatus;
+  createdAt: string;
+
+  destination: string | null;
+  vehiclePlate: string | null;
+  carrier: string | null;
+  sealedAt: string | null;
+  departureSeal: string | null;
+  departurePhotoUrl: string | null;
+
+  arrivedAt: string | null;
+  arrivalNote: string | null;
+  arrivalSeal: string | null;
+  arrivalPhotoUrl: string | null;
+
+  deliveryPoint: string | null;
+  families: number | null;
+  confirmation: string | null;
+  deliveredAt: string | null;
+  deliverySeal: string | null;
+  deliveryPhotoUrl: string | null;
+
+  totalUnits: number;
+  missingUnits: number;
+  lines: LoteLine[];
+};
+
+/** Lo que hay hoy en el acopio: con prueba viaja, sin prueba se queda. */
+export type Inventory = {
+  ready: { productType: string; units: number; donors: number }[];
+  pending: { productType: string; units: number; donors: number }[];
 };
 
 export type UnitDetail = {
@@ -146,6 +191,42 @@ export const api = {
     action: "confirm" | "correct_same_type" | "discard",
   ) => postJson<Unit | { discarded: true }>(`/api/donaciones/${donationId}/unidades`, { inferenceId, action }),
 
+  lotes: () => call<{ lotes: Lote[]; inventory: Inventory }>("/api/lotes"),
+  lote: (id: string) => call<Lote>(`/api/lotes/${id}`),
+  abrirLote: () => postJson<Lote>("/api/lotes", {}),
+
+  sellarLote: (id: string, input: { destination: string; vehiclePlate: string; carrier: string; photo: File }) => {
+    const form = new FormData();
+    form.append("photo", input.photo);
+    form.append("destination", input.destination);
+    form.append("vehiclePlate", input.vehiclePlate);
+    form.append("carrier", input.carrier);
+    return call<Lote>(`/api/lotes/${id}/sellar`, { method: "POST", body: form });
+  },
+
+  registrarLlegada: (
+    id: string,
+    input: { counts: { productType: string; arrivedQty: number }[]; note: string; photo: File },
+  ) => {
+    const form = new FormData();
+    form.append("photo", input.photo);
+    form.append("counts", JSON.stringify(input.counts));
+    form.append("note", input.note);
+    return call<Lote>(`/api/lotes/${id}/llegada`, { method: "POST", body: form });
+  },
+
+  registrarEntrega: (
+    id: string,
+    input: { deliveryPoint: string; families: number; confirmation: string; photo: File },
+  ) => {
+    const form = new FormData();
+    form.append("photo", input.photo);
+    form.append("deliveryPoint", input.deliveryPoint);
+    form.append("families", String(input.families));
+    form.append("confirmation", input.confirmation);
+    return call<Lote>(`/api/lotes/${id}/entrega`, { method: "POST", body: form });
+  },
+
   unidad: (id: string) => call<UnitDetail>(`/api/unidades/${id}`),
   verificarUnidad: (id: string) => postJson<{ ok?: boolean; [k: string]: unknown }>(`/api/unidades/${id}/verificar`, {}),
 };
@@ -167,6 +248,24 @@ const MESSAGES: Record<string, string> = {
   inferencia_no_registrable: "La foto no permite reconocer el producto. Toma otra.",
   huella_duplicada: "Esa misma foto ya se usó para otra unidad.",
   ancla_fallida: "No se pudo anclar en la cadena. Intenta de nuevo.",
+
+  sin_unidades_con_prueba: "No hay unidades con foto confirmada esperando salir.",
+  lote_vacio: "Este lote no tiene unidades.",
+  lote_ya_sellado: "Este lote ya salió. Un cambio exige abrir uno nuevo.",
+  lote_no_sellado: "Este lote todavía no ha salido del acopio.",
+  lote_no_ha_llegado: "Registra primero la llegada al destino.",
+  destino_requerido: "Falta el destino.",
+  placa_requerida: "Falta la placa del vehículo.",
+  responsable_requerido: "Falta el responsable del transporte.",
+  conteo_incompleto: "Cuenta todos los productos del lote.",
+  conteo_invalido: "El conteo debe ser un número entero.",
+  conteo_mayor_que_salida: "No puede llegar más de lo que salió.",
+  nota_requerida: "Falta algo frente a la salida: explica por qué.",
+  punto_requerido: "Falta el punto de entrega.",
+  familias_min_1: "Indica al menos una familia atendida.",
+  confirmacion_requerida: "Falta cómo se confirmó la entrega.",
+  momento_desconocido: "Ese momento de la cadena no existe.",
+  lote_no_encontrado: "No encontramos ese lote.",
 };
 
 export function errorMessage(e: unknown): string {

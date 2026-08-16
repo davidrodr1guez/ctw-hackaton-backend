@@ -52,6 +52,17 @@ const ENTITY_TABS = [
   { id: "/solicitudes/nueva", label: "Publicar", icon: IconBox },
 ];
 
+const VOLUNTEER_TABS = [
+  { id: "/", label: "Acopio", icon: IconHome },
+  { id: "/lotes", label: "Lotes", icon: IconBox },
+];
+
+const TABS_BY_ROLE: Record<Role, typeof DONOR_TABS> = {
+  donor: DONOR_TABS,
+  entity: ENTITY_TABS,
+  volunteer: VOLUNTEER_TABS,
+};
+
 /**
  * Una pantalla del producto: el suelo oscuro, el teléfono centrado y el
  * `Screen` de kiosk adentro. Toda página se monta aquí.
@@ -67,8 +78,12 @@ export function Phone({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const items = role === "entity" ? ENTITY_TABS : DONOR_TABS;
-  const active = items.find((t) => t.id === pathname)?.id ?? items[0].id;
+  const items = TABS_BY_ROLE[role ?? "donor"];
+  /* Una ruta hija (p. ej. /lotes/<id>/carga) deja marcada su pestaña raíz. */
+  const active =
+    items.find((t) => t.id === pathname)?.id ??
+    items.filter((t) => t.id !== "/").find((t) => pathname.startsWith(t.id))?.id ??
+    items[0].id;
 
   return (
     <div className="app-ground">

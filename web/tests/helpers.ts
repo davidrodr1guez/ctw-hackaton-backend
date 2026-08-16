@@ -32,6 +32,36 @@ export async function loginDonor() {
   return res.headers.get("set-cookie") ?? donorCookie();
 }
 
+export function volunteerCookie() {
+  return `ctw_session=${encodeSession({ actorId: IDS.volunteer, role: "volunteer", email: "voluntario@demo.local" })}`;
+}
+
 export function params(id: string) {
   return { params: Promise.resolve({ id }) };
+}
+
+/**
+ * Deja `n` unidades registradas de un producto, listas para salir en un lote,
+ * sin pasar por foto ni modelo — eso ya lo cubren los tests de unidades.
+ */
+export function seedRegisteredUnits(n: number, productType = "lentejas") {
+  const ids: string[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const id = `unit-${productType}-${i}`;
+    store.units.set(id, {
+      id,
+      donationId: IDS.donation,
+      requestId: IDS.request,
+      donorId: IDS.donor,
+      productType,
+      kit: "alimentacion",
+      evidenceId: `ev-${id}`,
+      inferenceId: `inf-${id}`,
+      humanAction: "confirm",
+      status: "registered",
+      registeredAt: new Date().toISOString(),
+    });
+    ids.push(id);
+  }
+  return ids;
 }
