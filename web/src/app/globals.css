@@ -45,7 +45,7 @@ body {
   font-size: var(--k-fs-label);
   line-height: var(--k-leading-body);
   letter-spacing: 0.02em;
-  color: var(--k-text-muted);
+  color: var(--k-text-muted-on-paper);
   padding: var(--k-space-xs) 0;
 }
 
@@ -67,7 +67,7 @@ body {
   font-size: var(--k-fs-micro);
   letter-spacing: var(--k-tracking-wide);
   text-transform: uppercase;
-  color: var(--k-text-muted);
+  color: var(--k-text-muted-on-paper);
 }
 
 .app-pair__value {
@@ -76,7 +76,7 @@ body {
   text-align: right;
 }
 
-/* Enlace: subrayado tracked, sin color — el sistema no tiene acento. */
+/* Enlace: subrayado tracked. El color se reserva para las tarjetas de acento. */
 .app-link {
   appearance: none;
   border: 0;
