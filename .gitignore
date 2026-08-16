@@ -45,3 +45,6 @@ contracts/lib/
 # Evidence (local encrypted photos)
 data/evidence/
 *.log
+
+# TS incremental build info
+web/tsconfig.tsbuildinfo

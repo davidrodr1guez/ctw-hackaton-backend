@@ -1,0 +1,56 @@
+:root {
+  /* Surface — the system is two inks on paper, nothing else */
+  --k-paper: #d5d5d5;
+  --k-ink: #0a0a0a;
+  --k-card: #ffffff;
+
+  /* Text */
+  --k-text-on-paper: #0a0a0a;
+  --k-text-on-card: #0a0a0a;
+  --k-text-on-ink: #ffffff;
+  --k-text-muted: rgba(10, 10, 10, 0.45);
+  --k-text-faint: rgba(10, 10, 10, 0.22);
+  --k-text-muted-on-ink: rgba(255, 255, 255, 0.55);
+
+  /* Lines & marks */
+  --k-hairline: rgba(10, 10, 10, 0.14);
+  --k-hairline-on-ink: rgba(255, 255, 255, 0.18);
+  --k-stroke: 1.5px;
+  --k-watermark: rgba(10, 10, 10, 0.07);
+
+  /* Radius — corners stay tight; this system is not a soft one */
+  --k-radius-card: 10px;
+  --k-radius-sm: 6px;
+  --k-radius-pill: 999px;
+
+  /* Spacing */
+  --k-space-2xs: 4px;
+  --k-space-xs: 8px;
+  --k-space-sm: 12px;
+  --k-space-md: 16px;
+  --k-space-lg: 24px;
+  --k-space-xl: 32px;
+
+  /* Typography */
+  --k-font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  --k-fs-display: 46px;
+  --k-fs-title: 26px;
+  --k-fs-subtitle: 15px;
+  --k-fs-body: 14px;
+  --k-fs-label: 11px;
+  --k-fs-micro: 9px;
+
+  --k-fw-light: 300;
+  --k-fw-regular: 400;
+  --k-fw-medium: 500;
+  --k-fw-bold: 700;
+
+  /* Tracking carries the brand voice: display is opened up, micro text more so */
+  --k-tracking-display: 0.08em;
+  --k-tracking-wide: 0.18em;
+  --k-tracking-normal: 0;
+
+  --k-leading-tight: 1.05;
+  --k-leading-body: 1.4;
+}

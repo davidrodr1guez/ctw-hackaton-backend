@@ -1,52 +1,45 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ActionButton, Block, FieldRow, TickerStrip, Wordmark } from "@/ds";
+import { api, errorMessage } from "@/ui/api";
+import { Notice, Phone } from "@/ui/shell";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("donante@demo.local");
   const [password, setPassword] = useState("demo123");
-  const [msg, setMsg] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setMsg(data.error === "credenciales_invalidas" ? "Email o clave incorrectos." : data.error);
-      return;
+  async function submit() {
+    setBusy(true);
+    setError("");
+    try {
+      const me = await api.login(email, password);
+      router.push(me.role === "entity" ? "/solicitudes" : "/");
+      router.refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
     }
-    window.location.href = data.role === "entity" ? "/solicitudes" : "/donar/nueva";
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit}>
-      <p className="eyebrow">Acceso</p>
-      <h1>Entra para donar o pedir kits</h1>
-      <p className="lede">Usa una cuenta de donante o de entidad.</p>
-      <label>
-        Email
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
-      </label>
-      <label>
-        Clave
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-        />
-      </label>
-      <div className="row">
-        <button className="btn" type="submit">
-          Continuar
-        </button>
-      </div>
-      {msg && <p className="notice">{msg}</p>}
-      <p className="meta">donante@demo.local · cruzroja@demo.local · demo123</p>
-    </form>
+    <Phone tabs={false}>
+      <Wordmark name="Trazo" descriptor="Trazabilidad de donaciones" />
+
+      <Block title="Entrar" footnote="Una cuenta de donante entrega; una de entidad publica lo que falta.">
+        <FieldRow label="Email" value={email} onChange={setEmail} placeholder="tu@correo.com" />
+        <FieldRow label="Clave" value={password} onChange={setPassword} />
+      </Block>
+
+      {error && <Notice>{error}</Notice>}
+
+      <ActionButton label={busy ? "Entrando…" : "Continuar"} disabled={busy} onClick={submit} />
+
+      <TickerStrip>donante@demo.local · cruzroja@demo.local · demo123</TickerStrip>
+    </Phone>
   );
 }

@@ -1,90 +1,120 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { ActionButton, Block, MemberCard, PageHead, TickerStrip, TraceEntry, TraceList } from "@/ds";
+import { api, errorMessage, type ProductType, type UnitDetail } from "@/ui/api";
+import { KIT_LABEL, shortHash, stamp } from "@/ui/format";
+import { Loading, Notice, Phone } from "@/ui/shell";
 
-type RecordShape = {
-  fact?: {
-    unitId: string;
-    productType: string;
-    kit: string;
-    registeredAt?: string;
-    donationId: string;
-  };
-  evidence?: { sha256: string };
-  inference?: { proposedType: string | null; outcome: string; modelVersion: string; isFact: boolean };
-};
-
+/**
+ * Los momentos que esta app realmente registra por unidad, en orden:
+ * declarada → fotografiada → leída por el modelo → confirmada por una persona
+ * → anclada on-chain. No inventa pasos de transporte que el backend no guarda.
+ */
 export default function UnidadPage() {
-  const params = useParams<{ id: string }>();
-  const [data, setData] = useState<RecordShape | null>(null);
-  const [ver, setVer] = useState<{ onChain: boolean; hashMatches: boolean; publicRecordHasPhoto: boolean } | null>(
-    null,
-  );
+  const router = useRouter();
+  const { id } = useParams<{ id: string }>();
+  const [detail, setDetail] = useState<UnitDetail | null>(null);
+  const [catalog, setCatalog] = useState<ProductType[]>([]);
+  const [error, setError] = useState("");
+  const [verified, setVerified] = useState<string>("");
 
   useEffect(() => {
-    fetch(`/api/unidades/${params.id}`)
-      .then((r) => r.json())
-      .then(setData);
-  }, [params.id]);
+    api.unidad(id).then(setDetail).catch((e) => setError(errorMessage(e)));
+    api.catalogo().then(setCatalog).catch(() => setCatalog([]));
+  }, [id]);
 
-  async function verificar() {
-    const res = await fetch(`/api/unidades/${params.id}/verificar`, { method: "POST" });
-    setVer(await res.json());
+  async function verify() {
+    try {
+      const res = await api.verificarUnidad(id);
+      setVerified(JSON.stringify(res).includes("false") ? "No cuadra con la cadena." : "Coincide con la cadena.");
+    } catch (e) {
+      setVerified(errorMessage(e));
+    }
   }
 
-  const fact = data?.fact;
-  const inf = data?.inference;
+  if (!detail) {
+    return (
+      <Phone role="donor">
+        <PageHead title="Trazabilidad" />
+        {error ? <Notice>{error}</Notice> : <Loading />}
+      </Phone>
+    );
+  }
+
+  const { fact, evidence, inference, anchor } = detail;
+  const label = catalog.find((c) => c.code === fact.productType)?.label ?? fact.productType;
+  const when = stamp(fact.registeredAt);
 
   return (
-    <div className="stack">
-      <p className="eyebrow">Ficha</p>
-      <h1>{fact ? fact.productType : "Unidad"}</h1>
-      <p className="lede">Hecho, evidencia e inferencia van por separado. Solo el hecho está anclado.</p>
+    <Phone role="donor">
+      <PageHead title="Dónde va la donación" reference={shortHash(fact.unitId)} />
 
-      {fact && (
-        <section className="item">
-          <span className="badge fact">Hecho</span>
-          <h2 style={{ marginTop: "0.7rem" }}>
-            {fact.productType} · {fact.kit}
-          </h2>
-          <p className="meta">{fact.registeredAt ? new Date(fact.registeredAt).toLocaleString("es") : "pendiente"}</p>
-        </section>
-      )}
+      <MemberCard
+        tier={label}
+        caption="Unidad registrada"
+        watermark="Trazo"
+        stats={[
+          { label: "Kit", value: KIT_LABEL[fact.kit] ?? fact.kit },
+          { label: "Cadena", value: anchor.verified ? "Anclada" : "Pendiente" },
+        ]}
+      />
 
-      {inf && (
-        <section className="item">
-          <span className="badge infer">Inferencia</span>
-          <h2 style={{ marginTop: "0.7rem" }}>{inf.proposedType ?? "—"}</h2>
-          <p className="meta">
-            {inf.outcome} · {inf.modelVersion} · no es un hecho
-          </p>
-        </section>
-      )}
+      <Block footnote="La foto no se publica: on-chain solo va su huella (sha256).">
+        <TraceList>
+          <TraceEntry
+            step="01"
+            state="done"
+            title="Necesidad publicada"
+            place={`Solicitud ${shortHash(fact.requestId)}`}
+            seal={shortHash(fact.requestId)}
+          />
+          <TraceEntry
+            step="02"
+            state="done"
+            title="Donación declarada"
+            place={`Donación ${shortHash(fact.donationId)}`}
+            actor="Declarada por el donante"
+          />
+          <TraceEntry
+            step="03"
+            state="done"
+            title="Unidad fotografiada"
+            place="Evidencia cifrada en el servidor"
+            timestamp={when}
+            showEvidence
+            evidenceSrc={evidence.previewUrl}
+            seal={shortHash(evidence.sha256)}
+          />
+          <TraceEntry
+            step="04"
+            state="done"
+            title="Confirmada por una persona"
+            place={
+              inference
+                ? `El modelo leyó ${inference.proposedType ?? "—"} · ${Math.round(inference.confidence * 100)}%`
+                : "Sin lectura registrada"
+            }
+            actor={inference ? `Modelo ${inference.modelVersion} · sugerencia, no hecho` : undefined}
+          />
+          <TraceEntry
+            step="05"
+            state={anchor.verified ? "done" : "current"}
+            title={anchor.verified ? "Anclada en la cadena" : "Anclaje pendiente"}
+            place={anchor.txHash ?? "sin transacción"}
+            timestamp={when}
+            seal={shortHash(anchor.txHash)}
+          />
+        </TraceList>
+      </Block>
 
-      {data?.evidence?.sha256 && (
-        <p className="hash" title="Huella de la foto">
-          {data.evidence.sha256}
-        </p>
-      )}
+      {verified && <Notice>{verified}</Notice>}
 
-      <div className="row">
-        <button className="btn" type="button" onClick={verificar}>
-          Verificar ancla
-        </button>
-        {fact && (
-          <a className="btn ghost" href={`/donar/${fact.donationId}/reconocer`}>
-            Otra unidad
-          </a>
-        )}
-      </div>
-      {ver && (
-        <p className={ver.onChain && ver.hashMatches ? "notice ok" : "notice"}>
-          {ver.onChain && ver.hashMatches
-            ? "El ancla existe y la huella coincide. La foto no está en el registro público."
-            : "No se pudo verificar el ancla."}
-        </p>
-      )}
-    </div>
+      <ActionButton label="Verificar contra la cadena" tone="outline" onClick={() => void verify()} />
+      <ActionButton label="Mis donaciones" onClick={() => router.push("/donaciones")} />
+
+      <TickerStrip>Huella {shortHash(evidence.sha256) || "—"} · el donante ve esta foto, no el público</TickerStrip>
+    </Phone>
   );
 }

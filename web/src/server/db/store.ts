@@ -2,10 +2,13 @@ import crypto from "node:crypto";
 import type {
   Actor,
   AnchorEvent,
+  CustodyAnchor,
   Donation,
   Evidence,
   Inference,
   KitRequest,
+  Lote,
+  LoteLine,
   ProductType,
   RecognitionModel,
   RegisteredUnit,
@@ -20,6 +23,7 @@ function hashPassword(password: string): string {
 export const IDS = {
   entity: "00000000-0000-4000-8000-000000000001",
   donor: "00000000-0000-4000-8000-000000000002",
+  volunteer: "00000000-0000-4000-8000-000000000003",
   request: "00000000-0000-4000-8000-000000000010",
   item: "00000000-0000-4000-8000-000000000011",
   donation: "00000000-0000-4000-8000-000000000020",
@@ -52,7 +56,10 @@ export class Store {
   evidence = new Map<string, Evidence>();
   inferences = new Map<string, Inference>();
   units = new Map<string, RegisteredUnit>();
+  lotes = new Map<string, Lote>();
+  loteLines = new Map<string, LoteLine>();
   anchors = new Map<string, AnchorEvent>();
+  custody = new Map<string, CustodyAnchor>();
   chain = new Map<string, { donationId: string; requestId: string; evidenceHash: string; actorHash: string; registeredAt: number }>();
 
   reset(demoPassword = "demo123") {
@@ -65,7 +72,10 @@ export class Store {
     this.evidence.clear();
     this.inferences.clear();
     this.units.clear();
+    this.lotes.clear();
+    this.loteLines.clear();
     this.anchors.clear();
+    this.custody.clear();
     this.chain.clear();
     this.seed(demoPassword);
   }
@@ -84,6 +94,13 @@ export class Store {
       id: IDS.donor,
       email: "donante@demo.local",
       role: "donor",
+      passwordHash,
+      createdAt: now,
+    });
+    this.actors.set(IDS.volunteer, {
+      id: IDS.volunteer,
+      email: "voluntario@demo.local",
+      role: "volunteer",
       passwordHash,
       createdAt: now,
     });
@@ -130,10 +147,44 @@ export class Store {
   itemsFor(requestId: string): RequestItem[] {
     return [...this.items.values()].filter((i) => i.requestId === requestId);
   }
+
+  linesFor(loteId: string): LoteLine[] {
+    return [...this.loteLines.values()].filter((l) => l.loteId === loteId);
+  }
+
+  unitsIn(loteId: string): RegisteredUnit[] {
+    return [...this.units.values()].filter((u) => u.loteId === loteId);
+  }
+
+  /** Unidades con prueba que todavía no salieron en ningún lote. */
+  unitsReadyToShip(): RegisteredUnit[] {
+    return [...this.units.values()].filter((u) => u.status === "registered" && !u.loteId);
+  }
+
+  custodyFor(loteId: string): CustodyAnchor[] {
+    return [...this.custody.values()].filter((c) => c.loteId === loteId);
+  }
 }
 
-export const store = new Store();
-store.seed();
+/*
+ * Un solo store por proceso.
+ *
+ * En `next dev` cada ruta se compila por separado y puede recibir su propia
+ * copia de este módulo: la donación sembrada aparecía en todas (el seed corre
+ * al importar), pero una inferencia creada en `/reconocer` ya no existía en
+ * `/unidades` y el flujo moría con `inferencia_no_encontrada`. Colgarlo de
+ * globalThis hace que todas las copias compartan el mismo estado.
+ */
+const globalRef = globalThis as typeof globalThis & { __ctwStore?: Store };
+
+export const store: Store =
+  globalRef.__ctwStore ??
+  (() => {
+    const created = new Store();
+    created.seed();
+    globalRef.__ctwStore = created;
+    return created;
+  })();
 
 export function newId(): string {
   return crypto.randomUUID();

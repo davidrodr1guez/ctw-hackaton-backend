@@ -1,77 +1,103 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ActionButton, Block, ChoiceRow, FieldRow, PageHead, RecordRow, TickerStrip } from "@/ds";
+import { api, errorMessage, type Kit, type ProductType } from "@/ui/api";
+import { KIT_LABEL, plural } from "@/ui/format";
+import { Notice, Phone } from "@/ui/shell";
+
+type KitFamily = Exclude<Kit, "invalido">;
 
 export default function NuevaSolicitudPage() {
-  const [kit, setKit] = useState<"alimentacion" | "aseo">("alimentacion");
-  const [kitCount, setKitCount] = useState(10);
-  const [productType, setProductType] = useState("lentejas");
-  const [maxPerKit, setMaxPerKit] = useState(10);
-  const [msg, setMsg] = useState("");
-  const [ok, setOk] = useState("");
+  const router = useRouter();
+  const [catalog, setCatalog] = useState<ProductType[]>([]);
+  const [kit, setKit] = useState<KitFamily>("alimentacion");
+  const [kitCount, setKitCount] = useState("10");
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setMsg("");
-    setOk("");
-    const res = await fetch("/api/solicitudes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        kit,
-        kitCount,
-        items: [{ productType, maxPerKit }],
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setMsg(data.error === "forbidden" ? "Entra con una cuenta de entidad." : data.error);
-      return;
+  useEffect(() => {
+    api.catalogo().then(setCatalog).catch(() => setCatalog([]));
+  }, []);
+
+  /* Al cambiar de kit, lo escogido del kit anterior deja de aplicar:
+     el backend rechaza items que no pertenecen al kit de la solicitud. */
+  useEffect(() => {
+    setPicked({});
+  }, [kit]);
+
+  const options = catalog.filter((c) => c.kit === kit);
+  const count = Number(kitCount);
+  const items = Object.entries(picked)
+    .map(([productType, max]) => ({ productType, maxPerKit: Number(max) }))
+    .filter((i) => i.maxPerKit >= 1);
+  const valid = count >= 1 && items.length > 0;
+
+  async function submit() {
+    setBusy(true);
+    setError("");
+    try {
+      await api.crearSolicitud({ kit, kitCount: count, items });
+      router.push("/solicitudes");
+      router.refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
     }
-    setOk(`Techo de ${productType}: ${data.items[0].ceiling} unidades.`);
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit}>
-      <p className="eyebrow">Nueva solicitud</p>
-      <h1>Cuántos kits y de qué</h1>
-      <p className="lede">Eso fija el techo. Nadie podrá donar por encima.</p>
-      <label>
-        Tipo de kit
-        <select
-          value={kit}
-          onChange={(e) => {
-            const next = e.target.value as "alimentacion" | "aseo";
-            setKit(next);
-            setProductType(next === "alimentacion" ? "lentejas" : "jabon");
-          }}
-        >
-          <option value="alimentacion">Alimentación</option>
-          <option value="aseo">Aseo</option>
-        </select>
-      </label>
-      <label>
-        Número de kits
-        <input type="number" min={1} value={kitCount} onChange={(e) => setKitCount(Number(e.target.value))} />
-      </label>
-      <label>
-        Producto
-        <input type="text" value={productType} onChange={(e) => setProductType(e.target.value)} />
-      </label>
-      <label>
-        Máximo por kit
-        <input type="number" min={1} value={maxPerKit} onChange={(e) => setMaxPerKit(Number(e.target.value))} />
-      </label>
-      <div className="row">
-        <button className="btn" type="submit">
-          Publicar
-        </button>
-        <a className="btn ghost" href="/solicitudes">
-          Volver
-        </a>
-      </div>
-      {msg && <p className="notice">{msg}</p>}
-      {ok && <p className="notice ok">{ok}</p>}
-    </form>
+    <Phone role="entity">
+      <PageHead title="Publicar necesidad" reference={valid ? plural(count * items.reduce((a, i) => a + i.maxPerKit, 0), "unidad", "unidades") : undefined} />
+
+      <Block title="El kit" footnote="El techo por producto es kits × máximo por kit. Nadie puede reservar por encima de eso.">
+        <ChoiceRow
+          label="Tipo de kit"
+          options={[KIT_LABEL.alimentacion, KIT_LABEL.aseo]}
+          value={KIT_LABEL[kit]}
+          onChange={(v) => setKit(v === KIT_LABEL.aseo ? "aseo" : "alimentacion")}
+        />
+        <FieldRow label="Cuántos kits" type="number" value={kitCount} onChange={setKitCount} />
+      </Block>
+
+      <Block
+        title="Qué lleva cada kit"
+        footnote="Escribe cuántas unidades de cada producto van en un kit. Deja en blanco lo que no pidas."
+      >
+        {options.map((p) => (
+          <FieldRow
+            key={p.code}
+            label={p.label}
+            type="number"
+            value={picked[p.code] ?? ""}
+            placeholder="0"
+            onChange={(v) => setPicked((prev) => ({ ...prev, [p.code]: v }))}
+          />
+        ))}
+      </Block>
+
+      {items.length > 0 && (
+        <Block title="Techo que vas a publicar">
+          {items.map((i, n) => (
+            <RecordRow
+              key={i.productType}
+              index={String(n + 1).padStart(2, "0")}
+              title={catalog.find((c) => c.code === i.productType)?.label ?? i.productType}
+              meta={`${i.maxPerKit} por kit × ${count} kits`}
+              status={String(i.maxPerKit * count)}
+            />
+          ))}
+        </Block>
+      )}
+
+      {error && <Notice>{error}</Notice>}
+
+      <ActionButton label={busy ? "Publicando…" : "Publicar"} disabled={!valid || busy} onClick={submit} />
+      <ActionButton label="Cancelar" tone="outline" onClick={() => router.push("/solicitudes")} />
+
+      <TickerStrip>Lo que publiques aquí es lo que los donantes ven en «Qué falta»</TickerStrip>
+    </Phone>
   );
 }
