@@ -24,7 +24,7 @@ una unidad con foto real (no basta el nombre del archivo); entra como
 trazabilidad de la unidad para ver el recorrido completo, de la foto al
 sello on-chain.
 
-Video de 60 s con el mismo recorrido: `demo/out/trazo-demo.mp4` (`cd demo && npm run render` para generarlo).
+Video de 60 s con el mismo recorrido: **[youtube.com/shorts/iwcLRUTBo2E](https://www.youtube.com/shorts/iwcLRUTBo2E)** (fuente en `demo/out/trazo-demo.mp4`, `cd demo && npm run render` para regenerarlo).
 
 ## Módulos
 
@@ -73,6 +73,8 @@ Validación de producto: `specs/001-object-onchain-registry/quickstart.md` (V1�
 ## Demo en video (Remotion)
 
 Recorre las pantallas reales de Trazo: qué falta, foto + CLIP, cupo al registrar, lote y entrega.
+
+Publicado en YouTube: **[youtube.com/shorts/iwcLRUTBo2E](https://www.youtube.com/shorts/iwcLRUTBo2E)**.
 
 ```bash
 cd demo
