@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480">
+  <rect width="400" height="480" fill="#cfcfcf"/>
+  <rect x="70" y="48" width="260" height="384" rx="12" fill="#161616"/>
+  <rect x="92" y="78" width="216" height="88" fill="#2a2a2a"/>
+  <text x="200" y="132" text-anchor="middle" fill="#d5d5d5" font-family="Helvetica, Arial, sans-serif" font-size="22" letter-spacing="4">LENTEJAS</text>
+  <ellipse cx="200" cy="300" rx="78" ry="54" fill="#3a3a3a"/>
+  <circle cx="168" cy="286" r="10" fill="#8a8a8a"/>
+  <circle cx="196" cy="308" r="9" fill="#9a9a9a"/>
+  <circle cx="224" cy="290" r="8" fill="#7a7a7a"/>
+  <circle cx="210" cy="322" r="7" fill="#6a6a6a"/>
+  <circle cx="178" cy="318" r="8" fill="#888"/>
+</svg>

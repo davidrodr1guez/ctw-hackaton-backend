@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS kit_requests (
   id UUID PRIMARY KEY,
   entity_id UUID NOT NULL REFERENCES actors(id),
-  kit TEXT NOT NULL CHECK (kit IN ('alimentacion', 'aseo')),
+  kit TEXT NOT NULL CHECK (kit IN ('alimentacion', 'aseo', 'ropa', 'bebe', 'abrigo')),
   kit_count INT NOT NULL CHECK (kit_count >= 1),
   status TEXT NOT NULL CHECK (status IN ('open', 'closed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()

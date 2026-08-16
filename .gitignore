@@ -23,6 +23,8 @@ web/.cache/
 web/dist/
 web/build/
 web/coverage/
+demo/node_modules/
+demo/out/
 *.log
 
 # Python
@@ -46,3 +48,6 @@ contracts/lib/
 # Evidence (local encrypted photos)
 data/evidence/
 *.log
+
+# TS incremental build info
+web/tsconfig.tsbuildinfo

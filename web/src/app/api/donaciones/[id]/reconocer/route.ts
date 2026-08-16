@@ -13,8 +13,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const donation = store.donations.get(id);
     if (!donation) throw new HttpError(404, "donacion_no_encontrada");
     if (donation.donorId !== actor.id) throw new HttpError(403, "forbidden");
-    if (donation.status !== "open" || donation.declaredQty - donation.registeredQty <= 0) {
-      throw new HttpError(409, "donacion_sin_cupo");
+    if (donation.status !== "open") {
+      throw new HttpError(409, "donacion_no_abierta");
     }
     const form = await req.formData();
     const photo = form.get("photo");

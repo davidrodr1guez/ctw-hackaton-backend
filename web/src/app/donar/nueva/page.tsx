@@ -1,88 +1,83 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Fill } from "@/components/Fill";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ActionButton, Block, PageHead, TickerStrip } from "@/ds";
+import { api, errorMessage, type KitRequest } from "@/ui/api";
+import { KIT_LABEL } from "@/ui/format";
+import { Loading, Notice, Phone } from "@/ui/shell";
 
-type Item = { productType: string; remaining: number; ceiling: number };
-type Request = { id: string; kit: string; kitCount: number; items: Item[] };
-
-export default function NuevaDonacionPage() {
-  const [rows, setRows] = useState<Request[]>([]);
-  const [requestId, setRequestId] = useState("");
-  const [productType, setProductType] = useState("lentejas");
-  const [quantity, setQuantity] = useState(2);
-  const [msg, setMsg] = useState("");
+function AbrirLlegada() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const requestId = params.get("requestId") ?? "";
+  const productType = params.get("productType") ?? "";
+  const [request, setRequest] = useState<KitRequest | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetch("/api/solicitudes")
-      .then((r) => r.json())
-      .then((list: Request[]) => {
-        setRows(Array.isArray(list) ? list : []);
-        if (list[0]) {
-          setRequestId(list[0].id);
-          if (list[0].items[0]) setProductType(list[0].items[0].productType);
-        }
-      });
-  }, []);
+    if (!requestId) return;
+    api.solicitud(requestId).then(setRequest).catch((e) => setError(errorMessage(e)));
+  }, [requestId]);
 
-  const current = rows.find((r) => r.id === requestId);
-  const item = current?.items.find((i) => i.productType === productType) ?? current?.items[0];
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const res = await fetch("/api/donaciones", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requestId, productType, quantity }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      window.location.href = `/donar/${data.id}/reconocer`;
-      return;
+  async function submit() {
+    setBusy(true);
+    setError("");
+    try {
+      const donation = await api.abrirLlegada({ requestId, productType: productType || undefined });
+      router.push(`/donar/${donation.id}`);
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
     }
-    setMsg(data.error === "techo_agotado" ? "Ese cupo ya está lleno." : data.error);
+  }
+
+  if (!requestId) {
+    return (
+      <Phone role="donor">
+        <PageHead title="Registrar en el centro" />
+        <Notice>Entra desde un producto en «Qué falta».</Notice>
+        <ActionButton label="Ver qué falta" tone="outline" onClick={() => router.push("/solicitudes")} />
+      </Phone>
+    );
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit}>
-      <p className="eyebrow">Paso 1 de 3</p>
-      <h1>Declara qué donas</h1>
-      <p className="lede">Primero la cantidad. Después, una foto por cada unidad.</p>
-      {item && (
-        <div className="item">
-          <p className="meta">
-            Quedan {item.remaining} de {item.ceiling} · {productType}
-          </p>
-          <Fill value={item.ceiling - item.remaining} max={item.ceiling} />
-        </div>
-      )}
-      <label>
-        Solicitud
-        <select
-          value={requestId}
-          onChange={(e) => setRequestId(e.target.value)}
+    <Phone role="donor">
+      <PageHead title="Registrar en el centro" reference={request ? `${request.kitCount} kits` : undefined} />
+      {!request ? (
+        <Loading />
+      ) : (
+        <Block
+          title={`${KIT_LABEL[request.kit] ?? request.kit}`}
+          footnote="No se reserva cupo. Cada foto confirmada descuenta una unidad del pedido."
         >
-          {rows.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.kit} · {r.kitCount} kits
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Producto
-        <input value={productType} onChange={(e) => setProductType(e.target.value)} />
-      </label>
-      <label>
-        Unidades
-        <input type="number" min={1} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} />
-      </label>
-      <div className="row">
-        <button className="btn" type="submit">
-          Reservar cupo
-        </button>
-      </div>
-      {msg && <p className="notice">{msg}</p>}
-    </form>
+          <div className="app-notice">
+            {productType
+              ? `Vas a fotografiar ${productType}. Si el modelo lee otro producto del mismo pedido, también se puede registrar.`
+              : "Fotografía cada unidad. El modelo propone la categoría."}
+          </div>
+        </Block>
+      )}
+      {error && <Notice>{error}</Notice>}
+      <ActionButton label={busy ? "Abriendo…" : "Continuar a la evidencia"} disabled={busy} onClick={submit} />
+      <ActionButton label="Cancelar" tone="outline" onClick={() => router.push("/solicitudes")} />
+      <TickerStrip>El cupo se mueve al confirmar, no ahora</TickerStrip>
+    </Phone>
+  );
+}
+
+export default function DeclararPage() {
+  return (
+    <Suspense
+      fallback={
+        <Phone tabs={false}>
+          <Loading />
+        </Phone>
+      }
+    >
+      <AbrirLlegada />
+    </Suspense>
   );
 }

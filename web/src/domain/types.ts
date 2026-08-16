@@ -1,5 +1,7 @@
-export type Role = "donor" | "entity";
-export type Kit = "alimentacion" | "aseo" | "invalido";
+import type { DonationKit } from "@/domain/kits";
+
+export type Role = "donor" | "entity" | "volunteer";
+export type Kit = DonationKit | "invalido";
 export type SolicitudStatus = "open" | "closed";
 export type DonationStatus = "open" | "complete" | "cancelled";
 export type UnitStatus = "pending_anchor" | "registered" | "rejected";
@@ -20,7 +22,7 @@ export type Actor = {
 export type ProductType = {
   code: string;
   label: string;
-  kit: Exclude<Kit, "invalido">;
+  kit: DonationKit;
   clipPrompts: string[];
   active: boolean;
 };
@@ -35,7 +37,7 @@ export type RecognitionModel = {
 export type KitRequest = {
   id: string;
   entityId: string;
-  kit: Exclude<Kit, "invalido">;
+  kit: DonationKit;
   kitCount: number;
   status: SolicitudStatus;
   createdAt: string;
@@ -54,9 +56,7 @@ export type Donation = {
   id: string;
   requestId: string;
   donorId: string;
-  productType: string;
-  declaredQty: number;
-  reservedQty: number;
+  hintProductType?: string;
   registeredQty: number;
   status: DonationStatus;
   createdAt: string;
@@ -92,13 +92,15 @@ export type RegisteredUnit = {
   requestId: string;
   donorId: string;
   productType: string;
-  kit: Exclude<Kit, "invalido">;
+  kit: DonationKit;
   evidenceId: string;
   inferenceId: string;
   humanAction: "confirm" | "correct_same_type";
   status: UnitStatus;
   chainTx?: string;
   registeredAt?: string;
+  /** Lote en el que salió del acopio. Sin lote, la unidad aún no viaja. */
+  loteId?: string;
 };
 
 export type AnchorEvent = {
@@ -109,4 +111,46 @@ export type AnchorEvent = {
   registeredAt: string;
   txHash: string;
   logIndex: number;
+};
+
+export type LoteStatus = "open" | "sealed" | "arrived" | "delivered";
+export type CustodyKind = "departure" | "arrival" | "delivery";
+
+export type Lote = {
+  id: string;
+  code: string;
+  createdBy: string;
+  status: LoteStatus;
+  createdAt: string;
+  destination?: string;
+  vehiclePlate?: string;
+  carrier?: string;
+  departureEvidenceId?: string;
+  sealedAt?: string;
+  arrivalEvidenceId?: string;
+  arrivalNote?: string;
+  arrivedAt?: string;
+  deliveryPoint?: string;
+  families?: number;
+  confirmation?: string;
+  deliveryEvidenceId?: string;
+  deliveredAt?: string;
+};
+
+export type LoteLine = {
+  id: string;
+  loteId: string;
+  productType: string;
+  sentQty: number;
+  arrivedQty?: number;
+};
+
+export type CustodyAnchor = {
+  id: string;
+  loteId: string;
+  kind: CustodyKind;
+  evidenceHash: string;
+  actorHash: string;
+  txHash: string;
+  registeredAt: string;
 };

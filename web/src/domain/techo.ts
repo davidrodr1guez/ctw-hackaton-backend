@@ -5,5 +5,5 @@ export function ceiling(kitCount: number, maxPerKit: number): number {
 }
 
 export function remaining(kitCount: number, item: RequestItem): number {
-  return ceiling(kitCount, item.maxPerKit) - item.reservedUnits;
+  return ceiling(kitCount, item.maxPerKit) - item.registeredUnits;
 }

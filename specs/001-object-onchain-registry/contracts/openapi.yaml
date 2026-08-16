@@ -1,0 +1,384 @@
+openapi: 3.1.0
+info:
+  title: CTW Donation Registry API
+  version: 0.1.0
+  description: >
+    BFF de producto. La UI solo habla con estos endpoints.
+    No expone el clasificador ni la wallet.
+servers:
+  - url: /api
+tags:
+  - name: auth
+  - name: catalog
+  - name: requests
+  - name: donations
+  - name: units
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Inicia sesión (donor o entity)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Sesión creada (cookie httpOnly)
+        "401":
+          description: Credenciales inválidas
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Actor actual
+      responses:
+        "200":
+          description: Perfil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Actor"
+        "401":
+          description: Sin sesión
+  /catalogo/tipos:
+    get:
+      tags: [catalog]
+      summary: Tipos donables activos
+      responses:
+        "200":
+          description: Catálogo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProductType"
+  /solicitudes:
+    get:
+      tags: [requests]
+      summary: Listar solicitudes
+      responses:
+        "200":
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KitRequest"
+    post:
+      tags: [requests]
+      summary: Publicar solicitud (solo entity)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KitRequestCreate"
+      responses:
+        "201":
+          description: Creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KitRequest"
+        "403":
+          description: Rol distinto de entity
+  /solicitudes/{id}:
+    get:
+      tags: [requests]
+      summary: Detalle con techos
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Solicitud
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KitRequest"
+        "404":
+          description: No existe
+  /donaciones:
+    post:
+      tags: [donations]
+      summary: Declarar donación (tipo + N). Reserva techo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DonationCreate"
+      responses:
+        "201":
+          description: Donación abierta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        "409":
+          description: Techo restante insuficiente
+        "403":
+          description: Rol distinto de donor
+  /donaciones/{id}:
+    get:
+      tags: [donations]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Donación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        "404":
+          description: No existe
+  /donaciones/{id}/cancel:
+    post:
+      tags: [donations]
+      summary: Cancela incompleta; libera reservas no ancladas
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Cancelada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        "409":
+          description: Ya complete o cancelled
+  /donaciones/{id}/reconocer:
+    post:
+      tags: [donations]
+      summary: Sube una foto y devuelve inferencia (no registra)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Inferencia
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inference"
+        "400":
+          description: Imagen no conforme
+        "409":
+          description: Donación sin cupo o no open
+  /donaciones/{id}/unidades:
+    post:
+      tags: [donations]
+      summary: Confirma o corrige (mismo tipo) y ancla una unidad
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnitConfirm"
+      responses:
+        "201":
+          description: Unidad registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisteredUnit"
+        "409":
+          description: Tipo distinto, inválido, cupo 0, huella duplicada o ancla fallida
+  /unidades/{id}:
+    get:
+      tags: [units]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Ficha (hecho, evidencia, inferencia separados)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnitRecord"
+        "404":
+          description: No existe
+  /unidades/{id}/verificar:
+    post:
+      tags: [units]
+      summary: Comprueba ancla on-chain y huella vs evidencia
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Resultado de verificación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Verification"
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    Actor:
+      type: object
+      required: [id, email, role]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        role: { type: string, enum: [donor, entity] }
+    ProductType:
+      type: object
+      required: [code, label, kit]
+      properties:
+        code: { type: string }
+        label: { type: string }
+        kit: { type: string, enum: [alimentacion, aseo, ropa, bebe, abrigo] }
+    KitRequestCreate:
+      type: object
+      required: [kit, kitCount, items]
+      properties:
+        kit: { type: string, enum: [alimentacion, aseo, ropa, bebe, abrigo] }
+        kitCount: { type: integer, minimum: 1 }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [productType, maxPerKit]
+            properties:
+              productType: { type: string }
+              maxPerKit: { type: integer, minimum: 1 }
+    KitRequest:
+      type: object
+      required: [id, kit, kitCount, status, items]
+      properties:
+        id: { type: string, format: uuid }
+        kit: { type: string, enum: [alimentacion, aseo, ropa, bebe, abrigo] }
+        kitCount: { type: integer }
+        status: { type: string, enum: [open, closed] }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequestItem"
+    RequestItem:
+      type: object
+      required: [productType, maxPerKit, ceiling, reservedUnits, remaining]
+      properties:
+        productType: { type: string }
+        maxPerKit: { type: integer }
+        ceiling: { type: integer }
+        reservedUnits: { type: integer }
+        registeredUnits: { type: integer }
+        remaining: { type: integer }
+    DonationCreate:
+      type: object
+      required: [requestId]
+      properties:
+        requestId: { type: string, format: uuid }
+    Donation:
+      type: object
+      required: [id, requestId, registeredQty, status]
+      properties:
+        id: { type: string, format: uuid }
+        requestId: { type: string, format: uuid }
+        registeredQty: { type: integer }
+        status: { type: string, enum: [open, complete, cancelled] }
+    Inference:
+      type: object
+      required: [id, outcome, modelId, modelVersion, threshold, isFact]
+      properties:
+        id: { type: string, format: uuid }
+        evidenceId: { type: string, format: uuid }
+        proposedType: { type: string, nullable: true }
+        proposedKit: { type: string, enum: [alimentacion, aseo, ropa, bebe, abrigo, invalido] }
+        confidence: { type: number }
+        threshold: { type: number }
+        modelId: { type: string }
+        modelVersion: { type: string }
+        outcome:
+          type: string
+          enum: [suggestion, low_confidence, invalid, unusable]
+        isFact:
+          type: boolean
+          description: Siempre false
+          enum: [false]
+    UnitConfirm:
+      type: object
+      required: [inferenceId, action]
+      properties:
+        inferenceId: { type: string, format: uuid }
+        action: { type: string, enum: [confirm, correct_same_type, discard] }
+    RegisteredUnit:
+      type: object
+      required: [id, status, productType, kit]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending_anchor, registered] }
+        productType: { type: string }
+        kit: { type: string, enum: [alimentacion, aseo, ropa, bebe, abrigo] }
+        txHash: { type: string, nullable: true }
+    UnitRecord:
+      type: object
+      description: Ficha con hecho, evidencia e inferencia separados
+      required: [fact, evidence, inference]
+      properties:
+        fact:
+          type: object
+          required: [unitId, productType, kit, donationId, requestId, actorId, registeredAt, eventType]
+          properties:
+            unitId: { type: string, format: uuid }
+            productType: { type: string }
+            kit: { type: string, enum: [alimentacion, aseo, ropa, bebe, abrigo] }
+            donationId: { type: string, format: uuid }
+            requestId: { type: string, format: uuid }
+            actorId: { type: string, format: uuid }
+            registeredAt: { type: string, format: date-time }
+            eventType: { type: string, enum: [unit_registered] }
+        evidence:
+          type: object
+          required: [sha256, previewUrl]
+          properties:
+            sha256: { type: string }
+            previewUrl:
+              type: string
+              description: URL autenticada; no es el registro público
+        inference:
+          $ref: "#/components/schemas/Inference"
+        anchor:
+          type: object
+          properties:
+            txHash: { type: string }
+            verified: { type: boolean }
+    Verification:
+      type: object
+      required: [onChain, hashMatches, publicRecordHasPhoto]
+      properties:
+        onChain: { type: boolean }
+        hashMatches: { type: boolean }
+        publicRecordHasPhoto:
+          type: boolean
+          enum: [false]
+        evidenceHash: { type: string }
+        actorHash: { type: string }

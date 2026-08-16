@@ -1,19 +1,11 @@
-:root {
-  --fog: #e6ebef;
-  --paper: #f3f6f8;
-  --ink: #14202c;
-  --mute: #5a6a78;
-  --line: #b7c4d0;
-  --field: #0e6b7a;
-  --field-ink: #f3f6f8;
-  --infer: #5c4d8a;
-  --danger: #9b3d3d;
-  --space: 1.25rem;
-  --max: 34rem;
-  --sans: "Figtree", "Segoe UI", sans-serif;
-  --display: "Sora", "Figtree", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
-}
+@import "../ds/tokens/tokens.css";
+@import "../ds/components/components.css";
+
+/*
+ * El producto vive dentro del lenguaje kiosk. Esta hoja solo pone el suelo
+ * oscuro, centra el teléfono y define las tres piezas de pegamento
+ * (aviso, par, enlace). Todo lo demás lo dibujan los componentes del DS.
+ */
 
 * {
   box-sizing: border-box;
@@ -22,269 +14,116 @@
 html,
 body {
   margin: 0;
-  min-height: 100%;
-  background: var(--fog);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 17px;
-  line-height: 1.5;
+  padding: 0;
+  background: var(--k-ink);
+  font-family: var(--k-font-sans);
+  color: var(--k-text-on-ink);
+  -webkit-font-smoothing: antialiased;
 }
 
-body {
-  background-image: radial-gradient(circle at 1px 1px, #d5dee6 0.6px, transparent 0);
-  background-size: 22px 22px;
+.app-ground {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
 }
 
-a {
-  color: var(--field);
-  text-underline-offset: 0.2em;
+.app-phone {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--field);
-  outline-offset: 3px;
+.app-phone > .k-screen {
+  flex: 1;
+  border-radius: 0;
 }
 
-.shell {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 1.5rem var(--space) 4rem;
+/* Aviso: la voz micro del sistema, sobre el papel. */
+.app-notice {
+  font-size: var(--k-fs-label);
+  line-height: var(--k-leading-body);
+  letter-spacing: 0.02em;
+  color: var(--k-text-muted);
+  padding: var(--k-space-xs) 0;
 }
 
-.top {
+.app-notice--flag {
+  color: var(--k-text-on-paper);
+  font-weight: var(--k-fw-bold);
+}
+
+/* Par etiqueta/valor para resúmenes fuera de un Block. */
+.app-pair {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 1.1rem var(--space);
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  backdrop-filter: blur(8px);
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  gap: var(--k-space-sm);
+  padding: var(--k-space-2xs) 0;
 }
 
-.brand {
-  font-family: var(--display);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 1.05rem;
-}
-
-.nav {
-  display: flex;
-  gap: 1rem;
-  font-size: 0.9rem;
-}
-
-.nav a {
-  color: var(--mute);
-  text-decoration: none;
-}
-
-.nav a:hover {
-  color: var(--ink);
-}
-
-.eyebrow {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+.app-pair__label {
+  font-size: var(--k-fs-micro);
+  letter-spacing: var(--k-tracking-wide);
   text-transform: uppercase;
-  color: var(--mute);
-  margin: 0 0 0.4rem;
+  color: var(--k-text-muted);
 }
 
-h1 {
-  font-family: var(--display);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  font-size: clamp(1.7rem, 4vw, 2.15rem);
-  line-height: 1.15;
-  margin: 0 0 0.6rem;
+.app-pair__value {
+  font-size: var(--k-fs-body);
+  font-weight: var(--k-fw-medium);
+  text-align: right;
 }
 
-h2 {
-  font-family: var(--display);
-  font-size: 0.95rem;
-  font-weight: 600;
-  margin: 0 0 0.35rem;
-}
-
-.lede {
-  color: var(--mute);
-  margin: 0 0 1.6rem;
-}
-
-.stack {
-  display: grid;
-  gap: 0.9rem;
-}
-
-label {
-  display: grid;
-  gap: 0.35rem;
-  font-size: 0.92rem;
-}
-
-input[type="text"],
-input[type="email"],
-input[type="password"],
-input[type="number"],
-input[type="file"] {
-  font: inherit;
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 0;
-  padding: 0.65rem 0.7rem;
-  width: 100%;
-}
-
-select {
-  font: inherit;
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 0;
-  padding: 0.65rem 0.7rem;
-  width: 100%;
-}
-
-.btn {
-  font: inherit;
-  font-family: var(--display);
-  font-size: 0.95rem;
+/* Enlace: subrayado tracked, sin color — el sistema no tiene acento. */
+.app-link {
+  appearance: none;
   border: 0;
-  padding: 0.7rem 1rem;
-  cursor: pointer;
-  background: var(--field);
-  color: var(--field-ink);
-  text-decoration: none;
-  display: inline-block;
-}
-
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.btn.ghost {
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid var(--line);
-}
-
-.btn.danger {
-  background: transparent;
-  color: var(--danger);
-  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line));
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.notice {
-  font-size: 0.92rem;
-  padding: 0.7rem 0;
-  color: var(--danger);
-}
-
-.notice.ok {
-  color: var(--field);
-}
-
-.list {
-  list-style: none;
-  margin: 0;
+  background: none;
   padding: 0;
-  display: grid;
-  gap: 0.75rem;
-}
-
-.item {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  padding: 0.9rem 1rem;
-}
-
-.meta {
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  color: var(--mute);
-}
-
-.fill {
-  height: 6px;
-  background: color-mix(in srgb, var(--line) 70%, var(--paper));
-  margin-top: 0.65rem;
-}
-
-.fill > span {
-  display: block;
-  height: 100%;
-  background: var(--field);
-}
-
-.badge {
-  display: inline-block;
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
+  font-family: inherit;
+  font-size: var(--k-fs-label);
+  letter-spacing: var(--k-tracking-wide);
   text-transform: uppercase;
-  border: 1px solid var(--line);
-  padding: 0.15rem 0.4rem;
-  color: var(--mute);
+  color: var(--k-text-on-paper);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
-.badge.infer {
-  color: var(--infer);
-  border-color: color-mix(in srgb, var(--infer) 45%, var(--line));
+.app-row {
+  display: flex;
+  gap: var(--k-space-sm);
 }
 
-.badge.fact {
-  color: var(--field);
-  border-color: color-mix(in srgb, var(--field) 45%, var(--line));
+.app-row > * {
+  flex: 1;
 }
 
-.hash {
-  font-family: var(--mono);
-  font-size: 0.7rem;
-  line-height: 1.45;
-  word-break: break-all;
-  color: var(--mute);
-  border-top: 1px dashed var(--line);
-  padding-top: 0.6rem;
-  margin-top: 0.8rem;
+/* El input de archivo real: invisible, lo dispara el obturador del EvidenceFrame. */
+.app-file-input {
+  display: none;
 }
 
-.drop {
-  border: 1px dashed var(--line);
-  background: var(--paper);
-  padding: 1.2rem;
+/*
+ * Dos ajustes al DS, no rediseños.
+ *
+ * 1. Hashes y correos largos partían la caja: aquí sí pueden cortarse.
+ * 2. El `footnote` de Block es hermano de las filas, así que la última fila
+ *    dejaba de ser `:last-child` y dibujaba su regla justo encima de la del
+ *    pie — dos hairlines pegadas. Se restaura la intención del sistema.
+ */
+.k-trace-entry__meta,
+.k-record__meta,
+.k-need__source {
+  overflow-wrap: anywhere;
 }
 
-.split {
-  display: grid;
-  gap: 1.2rem;
-}
-
-@media (min-width: 640px) {
-  .split.two {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
+.k-field:has(+ .k-block__footnote),
+.k-choice:has(+ .k-block__footnote),
+.k-record:has(+ .k-block__footnote),
+.k-need:has(+ .k-block__footnote) {
+  border-bottom: 0;
+  padding-bottom: 0;
 }

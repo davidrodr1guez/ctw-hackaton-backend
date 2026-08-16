@@ -1,5 +1,6 @@
 import { store } from "@/server/db/store";
 import type { KitRequest, RequestItem } from "@/domain/types";
+import type { DonationKit } from "@/domain/kits";
 import { ceiling, remaining } from "@/domain/techo";
 import { newId } from "@/server/db/store";
 import { HttpError } from "@/server/errors";
@@ -11,6 +12,8 @@ export function requestDto(req: KitRequest) {
     kit: req.kit,
     kitCount: req.kitCount,
     status: req.status,
+    entity: store.actors.get(req.entityId)?.email ?? "entidad",
+    createdAt: req.createdAt,
     items,
   };
 }
@@ -29,7 +32,7 @@ export function itemDto(kitCount: number, item: RequestItem) {
 
 export function createRequest(input: {
   entityId: string;
-  kit: "alimentacion" | "aseo";
+  kit: DonationKit;
   kitCount: number;
   items: { productType: string; maxPerKit: number }[];
 }) {
