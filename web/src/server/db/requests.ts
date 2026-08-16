@@ -11,6 +11,9 @@ export function requestDto(req: KitRequest) {
     kit: req.kit,
     kitCount: req.kitCount,
     status: req.status,
+    // Una necesidad nunca es una cifra anónima: dice quién la publicó y cuándo.
+    entity: store.actors.get(req.entityId)?.email ?? "entidad",
+    createdAt: req.createdAt,
     items,
   };
 }

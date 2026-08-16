@@ -132,8 +132,25 @@ export class Store {
   }
 }
 
-export const store = new Store();
-store.seed();
+/*
+ * Un solo store por proceso.
+ *
+ * En `next dev` cada ruta se compila por separado y puede recibir su propia
+ * copia de este módulo: la donación sembrada aparecía en todas (el seed corre
+ * al importar), pero una inferencia creada en `/reconocer` ya no existía en
+ * `/unidades` y el flujo moría con `inferencia_no_encontrada`. Colgarlo de
+ * globalThis hace que todas las copias compartan el mismo estado.
+ */
+const globalRef = globalThis as typeof globalThis & { __ctwStore?: Store };
+
+export const store: Store =
+  globalRef.__ctwStore ??
+  (() => {
+    const created = new Store();
+    created.seed();
+    globalRef.__ctwStore = created;
+    return created;
+  })();
 
 export function newId(): string {
   return crypto.randomUUID();

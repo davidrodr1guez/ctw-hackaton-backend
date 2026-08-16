@@ -1,88 +1,119 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Fill } from "@/components/Fill";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ActionButton, Block, ChoiceRow, FieldRow, PageHead, TickerStrip } from "@/ds";
+import { api, errorMessage, type KitRequest, type ProductType } from "@/ui/api";
+import { KIT_LABEL } from "@/ui/format";
+import { Loading, Notice, Phone } from "@/ui/shell";
 
-type Item = { productType: string; remaining: number; ceiling: number };
-type Request = { id: string; kit: string; kitCount: number; items: Item[] };
+function DeclararForm() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const requestId = params.get("requestId") ?? "";
 
-export default function NuevaDonacionPage() {
-  const [rows, setRows] = useState<Request[]>([]);
-  const [requestId, setRequestId] = useState("");
-  const [productType, setProductType] = useState("lentejas");
-  const [quantity, setQuantity] = useState(2);
-  const [msg, setMsg] = useState("");
+  const [request, setRequest] = useState<KitRequest | null>(null);
+  const [catalog, setCatalog] = useState<ProductType[]>([]);
+  const [productType, setProductType] = useState(params.get("productType") ?? "");
+  const [quantity, setQuantity] = useState("1");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetch("/api/solicitudes")
-      .then((r) => r.json())
-      .then((list: Request[]) => {
-        setRows(Array.isArray(list) ? list : []);
-        if (list[0]) {
-          setRequestId(list[0].id);
-          if (list[0].items[0]) setProductType(list[0].items[0].productType);
-        }
-      });
-  }, []);
+    if (!requestId) return;
+    api.solicitud(requestId).then(setRequest).catch((e) => setError(errorMessage(e)));
+    api.catalogo().then(setCatalog).catch(() => setCatalog([]));
+  }, [requestId]);
 
-  const current = rows.find((r) => r.id === requestId);
-  const item = current?.items.find((i) => i.productType === productType) ?? current?.items[0];
+  const label = (code: string) => catalog.find((c) => c.code === code)?.label ?? code;
+  const item = request?.items.find((i) => i.productType === productType) ?? null;
+  const qty = Number(quantity);
+  const overCeiling = item ? qty > item.remaining : false;
+  const valid = Boolean(requestId && productType) && qty >= 1 && !overCeiling;
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const res = await fetch("/api/donaciones", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requestId, productType, quantity }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      window.location.href = `/donar/${data.id}/reconocer`;
-      return;
+  async function submit() {
+    setBusy(true);
+    setError("");
+    try {
+      const donation = await api.declararDonacion({ requestId, productType, quantity: qty });
+      router.push(`/donar/${donation.id}`);
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
     }
-    setMsg(data.error === "techo_agotado" ? "Ese cupo ya está lleno." : data.error);
+  }
+
+  if (!requestId) {
+    return (
+      <Phone role="donor">
+        <PageHead title="Registrar donación" />
+        <Notice>Entra desde una necesidad en «Qué falta».</Notice>
+        <ActionButton label="Ver qué falta" tone="outline" onClick={() => router.push("/solicitudes")} />
+      </Phone>
+    );
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit}>
-      <p className="eyebrow">Paso 1 de 3</p>
-      <h1>Declara qué donas</h1>
-      <p className="lede">Primero la cantidad. Después, una foto por cada unidad.</p>
-      {item && (
-        <div className="item">
-          <p className="meta">
-            Quedan {item.remaining} de {item.ceiling} · {productType}
-          </p>
-          <Fill value={item.ceiling - item.remaining} max={item.ceiling} />
-        </div>
-      )}
-      <label>
-        Solicitud
-        <select
-          value={requestId}
-          onChange={(e) => setRequestId(e.target.value)}
+    <Phone role="donor">
+      <PageHead title="Registrar donación" reference={request ? `${request.kitCount} kits` : undefined} />
+
+      {!request ? (
+        <Loading />
+      ) : (
+        <Block
+          title={`Kit de ${KIT_LABEL[request.kit] ?? request.kit}`}
+          footnote="Esto es lo que declaras. Cada unidad se confirma con su foto en el paso siguiente."
         >
-          {rows.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.kit} · {r.kitCount} kits
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Producto
-        <input value={productType} onChange={(e) => setProductType(e.target.value)} />
-      </label>
-      <label>
-        Unidades
-        <input type="number" min={1} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} />
-      </label>
-      <div className="row">
-        <button className="btn" type="submit">
-          Reservar cupo
-        </button>
-      </div>
-      {msg && <p className="notice">{msg}</p>}
-    </form>
+          <ChoiceRow
+            label="Producto"
+            options={request.items.map((i) => label(i.productType))}
+            value={productType ? label(productType) : undefined}
+            onChange={(chosen) => {
+              const found = request.items.find((i) => label(i.productType) === chosen);
+              if (found) setProductType(found.productType);
+            }}
+          />
+          <FieldRow
+            label="Unidades"
+            type="number"
+            value={quantity}
+            onChange={setQuantity}
+            hint={
+              item
+                ? `Quedan ${item.remaining} de ${item.ceiling} en el techo de esta solicitud.`
+                : "Escoge primero el producto."
+            }
+          />
+        </Block>
+      )}
+
+      {overCeiling && item && (
+        <Notice>Solo quedan {item.remaining} unidades de cupo. Baja la cantidad.</Notice>
+      )}
+      {error && <Notice>{error}</Notice>}
+
+      <ActionButton
+        label={busy ? "Reservando…" : "Continuar a la evidencia"}
+        disabled={!valid || busy}
+        onClick={submit}
+      />
+      <ActionButton label="Cancelar" tone="outline" onClick={() => router.push("/solicitudes")} />
+
+      <TickerStrip>Declarar reserva cupo · el hecho llega con la foto</TickerStrip>
+    </Phone>
+  );
+}
+
+export default function DeclararPage() {
+  return (
+    <Suspense
+      fallback={
+        <Phone tabs={false}>
+          <Loading />
+        </Phone>
+      }
+    >
+      <DeclararForm />
+    </Suspense>
   );
 }
